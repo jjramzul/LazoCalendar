@@ -1,0 +1,59 @@
+.page{position:relative;z-index:0;min-height:100dvh;max-width:430px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px 36px;display:flex;flex-direction:column;
+  background:radial-gradient(90% 26% at 50% 0%,rgba(214,70,40,.4),transparent 72%),radial-gradient(70% 20% at 100% 55%,rgba(18,144,74,.22),transparent 70%),#231612}
+.page::before{content:"";position:fixed;inset:0;z-index:-1;background:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;height:40px}
+.logo{font-family:var(--display);font-weight:700;font-size:32px;line-height:32px}
+.pub{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;background:rgba(24,150,80,.3);border:1px solid rgba(120,230,160,.4);font-size:14px;font-weight:700}
+.h1{margin:18px 0 0;font-family:var(--display);font-weight:700;font-size:50px;line-height:.95}
+.sub{margin:6px 0 0;font-size:15px;color:rgba(255,241,227,.82)}
+.share{position:relative;margin-top:18px;border-radius:32px;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(255,150,80,.22)}
+.shareImg{--r:8deg;position:absolute;right:14px;top:-14px;height:84px;width:auto;animation:float 4.4s ease-in-out infinite}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.linkRow{display:flex;align-items:center;gap:10px}
+.linkBox{flex:1;min-width:0;height:48px;border-radius:16px;background:rgba(255,255,255,.55);display:flex;align-items:center;padding:0 14px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{height:48px;padding:0 16px;border-radius:24px;border:0;background:#3a2118;color:#ffe3cf;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.small{font-size:13px;font-weight:600}
+.bigCode{font-family:var(--display);font-weight:700;font-size:48px;letter-spacing:.1em;line-height:1}
+.view{height:48px;border-radius:24px;border:2px solid #3a2118;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700}
+.glass{margin-top:14px;border-radius:28px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:18px 20px}
+.glassPlain{margin-top:14px;border-radius:28px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);padding:18px 20px}
+.pwRow{display:flex;align-items:center;justify-content:space-between}
+.eyebrowLight{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,241,227,.82)}
+.dots{font-family:var(--display);font-weight:700;font-size:34px;letter-spacing:.16em;line-height:1.1;margin-top:2px}
+.ghost{height:44px;padding:0 16px;border-radius:22px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:var(--cream);font-weight:700;font-size:15px;cursor:pointer}
+.note{margin:8px 0 0;font-size:14px;line-height:1.35;color:rgba(255,241,227,.82)}
+.pwForm{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.pwForm input{height:50px;border-radius:18px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);padding:0 16px;font-size:16px;color:var(--cream);outline:none}
+.save{height:50px;border-radius:25px;border:0;background:#cf3520;color:#fff1e3;font-size:16px;font-weight:700;cursor:pointer}
+.save:disabled{opacity:.5}
+.progHead{display:flex;justify-content:space-between;align-items:baseline}
+.progTitle{font-weight:700;font-size:17px}
+.pct{font-size:14px;color:#ffd98a;font-weight:700}
+.bar{margin-top:10px;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}
+.bar div{height:100%;border-radius:4px;background:linear-gradient(90deg,#f2b84b,#ff9a5a)}
+.progNote{margin:10px 0 0;font-size:14px;color:rgba(255,241,227,.82)}
+.h2{margin:22px 0 0;font-family:var(--display);font-weight:700;font-size:32px;line-height:1}
+.acts{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.act{display:flex;gap:12px;border-radius:24px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:14px}
+.actIcon{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;flex:none}
+.actT{font-weight:700;font-size:15px}
+.actS{margin-top:2px;font-size:14px;line-height:1.35;color:rgba(255,241,227,.82)}
+.listHead{margin-top:22px;display:flex;align-items:center;justify-content:space-between}
+.linkBtn{min-height:44px;border:0;background:transparent;font-size:14px;font-weight:700;color:#ffd98a;text-decoration:underline;cursor:pointer}
+.list{margin-top:2px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border-radius:24px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);transition:transform .2s ease,background .2s ease}
+.row:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}
+.n{width:44px;height:44px;border-radius:14px;background:#ffe3cf;color:#3a2118;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:26px;flex:none}
+.rowT{font-weight:700;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowS{font-size:13px;color:rgba(255,241,227,.78);margin-top:2px}
+.chip{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;flex:none}
+.chipHoy{background:#cf3520;color:#fff1e3}
+.chipProg{background:rgba(255,255,255,.14);color:#fff1e3}
+.chipMiss{border:2px solid #ff8a70;color:#ffb4a2;padding:2px 8px}
+.chipOpen{background:rgba(24,150,80,.35);color:#fff1e3;border:1px solid rgba(120,230,160,.4);padding:3px 9px}
+.corners{margin-top:28px;display:flex;justify-content:space-between;align-items:center}
+.corner{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:var(--cream);display:flex;align-items:center;justify-content:center}
+.pwField{position:relative}
+.pwField input{width:100%;padding-right:52px}
+.masked{-webkit-text-security:disc;text-security:disc}
+.eyeBtn{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;background:transparent;color:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer}

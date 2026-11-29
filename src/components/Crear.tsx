@@ -1,0 +1,247 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { createCalendar, myCalendars, savePw, type MyCalendar } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { AccountFooter, AuthScreen, LimitScreen } from "./Auth";
+import PwField from "./PwField";
+import styles from "./Crear.module.css";
+
+type T = "adviento" | "cumpleanos" | "personalizado";
+const TYPES: { id: T; label: string; sub: string; icon: string }[] = [
+  { id: "adviento", label: "Adviento", sub: "24 días, del 1 al 24", icon: "M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" },
+  { id: "cumpleanos", label: "Cumpleaños", sub: "Una cuenta regresiva", icon: "M4 11h16v9H4zM3 8h18v3H3zM12 8v12M12 8c-2 0-4-1-4-3 2 0 4 1 4 3zM12 8c2 0 4-1 4-3-2 0-4 1-4 3z" },
+  { id: "personalizado", label: "A tu manera", sub: "Tú eliges cuántos", icon: "M12 5v14M5 12h14" },
+];
+
+function iso(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function defaultStart(): string {
+  const now = new Date();
+  const dec = new Date(now.getFullYear(), 11, 1);
+  return iso(dec > now ? dec : new Date(now.getTime() + 86400000));
+}
+
+function parse(d: string): Date {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(y, m - 1, day);
+}
+function addDays(d: string, n: number): string {
+  const x = parse(d);
+  x.setDate(x.getDate() + n);
+  return iso(x);
+}
+function fmt(d: string): string {
+  return parse(d).toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function DateBox({ id, value, min, onChange, label }: { id: string; value: string; min: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <div className={styles.dateBox}>
+      <span className={styles.dateText}>{value ? fmt(value) : "Elige una fecha"}</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" /></svg>
+      <input id={id} type="date" className={styles.dateNative} value={value} min={min || undefined} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+    </div>
+  );
+}
+
+function ReadOnly({ children }: { children: React.ReactNode }) {
+  return (
+    <div className={styles.readonly} aria-live="polite">
+      <span>{children}</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>
+    </div>
+  );
+}
+
+function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChanged: () => void }) {
+  const router = useRouter();
+  const [type, setType] = useState<T>("adviento");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [title, setTitle] = useState("");
+  const [start, setStart] = useState("");
+  const [minDate, setMinDate] = useState("");
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => { setStart((s) => s || defaultStart()); setMinDate(iso(new Date())); setTarget((x) => x || iso(new Date(Date.now() + 14 * 86400000))); }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const [count, setCount] = useState(10);
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [notify, setNotify] = useState(true);
+  const [marketing, setMarketing] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const n = type === "adviento" ? 24 : count;
+  const minTarget = minDate ? addDays(minDate, n - 1) : "";
+  const targetEff = target && minTarget && target < minTarget ? minTarget : target;
+  const startEff = type === "adviento" ? start : targetEff ? addDays(targetEff, 1 - n) : "";
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!from.trim()) return setErr("Escribe tu nombre.");
+    if (!startEff) return setErr("Elige la fecha.");
+    if (pw.length < 6) return setErr("La contraseña debe tener al menos 6 caracteres.");
+    if (pw !== pw2) return setErr("Las contraseñas no coinciden.");
+    setBusy(true);
+    setErr("");
+    const r = await createCalendar({
+      type, title: title.trim(), from_name: from.trim(), to_name: to.trim(), start_date: startEff,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota",
+      gift_count: n, notify, marketing, password: pw,
+    });
+    setBusy(false);
+    if (!r.code) return setErr(r.error ?? "Algo falló.");
+    savePw(r.code, pw);
+    setDone(r.code);
+  }
+
+  if (done) {
+    const link = `${window.location.origin}/c/${done}`;
+    const pretty = `${done.slice(0, 4)} ${done.slice(4)}`;
+    const copy = async () => {
+      try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch {}
+    };
+    return (
+      <main className={styles.page} data-bg="dark">
+        <h1 className={styles.h1}>¡Listo!</h1>
+        <p className={styles.lead}>Tu calendario está creado. Este es el código que le das a quien lo recibe:</p>
+        <div className={styles.codeCard}>
+          <div className={styles.codeLabel}>Código</div>
+          <div className={styles.code}>{pretty}</div>
+          <button type="button" className={styles.copy} onClick={copy}>{copied ? "¡Copiado!" : "Copiar link"}</button>
+        </div>
+        <p className={styles.hint}>Guárdalo. No vence nunca y sirve para volver a ver los regalos cuando quieras.</p>
+        <button type="button" className={styles.primary} onClick={() => router.push(`/c/${done}/editar`)}>Ir a llenar los regalos</button>
+        <Link href={`/c/${done}`} className={styles.secondary}>Ver el calendario</Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className={styles.page} data-bg="dark">
+      <div className={styles.top}>
+        <Link href="/" className={styles.round} aria-label="Volver al inicio">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </Link>
+        <span className={styles.pill}>Nuevo calendario</span>
+        <span style={{ width: 44 }} />
+      </div>
+      <h1 className={styles.h1}>Crea tu calendario</h1>
+
+      <form onSubmit={submit} noValidate>
+        <div className={styles.label}>¿Qué tipo?</div>
+        <div className={styles.types}>
+          {TYPES.map((t) => (
+            <button key={t.id} type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`}
+              onClick={() => { setType(t.id); if (t.id === "adviento") setStart(defaultStart()); }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+              <span className={styles.tl}>{t.label}</span>
+              <span className={styles.ts}>{t.sub}</span>
+            </button>
+          ))}
+        </div>
+
+        <label className={styles.label} htmlFor="from">De parte de</label>
+        <input id="from" className={styles.input} value={from} maxLength={40} onChange={(e) => setFrom(e.target.value)} placeholder="Tu nombre" autoComplete="given-name" />
+
+        <label className={styles.label} htmlFor="to">Para</label>
+        <input id="to" className={styles.input} value={to} maxLength={40} onChange={(e) => setTo(e.target.value)} placeholder="Su nombre (opcional)" />
+
+        <label className={styles.label} htmlFor="title">Título</label>
+        <input id="title" className={styles.input} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder={type === "adviento" ? "Ej: Adviento 2026" : "Ej: Tus regalos"} />
+
+        {type === "adviento" ? (
+          <>
+            <label className={styles.label} htmlFor="start">Primer regalo se abre el</label>
+            <DateBox id="start" value={start} min={minDate} onChange={setStart} label="Fecha del primer regalo" />
+            <div className={styles.label}>Último regalo se abre el</div>
+            <ReadOnly>{start ? fmt(addDays(start, n - 1)) : "—"}</ReadOnly>
+            <p className={styles.hint}>Es un regalo por día: 24 regalos.</p>
+          </>
+        ) : (
+          <>
+            <label className={styles.label} htmlFor="target">{type === "cumpleanos" ? "¿Cuándo es el cumpleaños?" : "¿Cuándo es la fecha especial?"}</label>
+            <DateBox id="target" value={targetEff} min={minTarget} onChange={setTarget} label="Fecha especial" />
+
+            <div className={styles.label}>¿Cuántos regalos?</div>
+            <div className={styles.stepper}>
+              <button type="button" aria-label="Menos" onClick={() => setCount((c) => Math.max(1, c - 1))}>−</button>
+              <span>{count}</span>
+              <button type="button" aria-label="Más" onClick={() => setCount((c) => Math.min(60, c + 1))}>+</button>
+            </div>
+
+            <div className={styles.label}>Empieza el</div>
+            <ReadOnly>{startEff ? fmt(startEff) : "—"}</ReadOnly>
+            <p className={styles.hint}>Es un regalo por día y el último se abre el día de la fecha. Con {n} {n === 1 ? "regalo" : "regalos"}, el primero se abre {n === 1 ? "ese mismo día" : `${n - 1} ${n - 1 === 1 ? "día" : "días"} antes`}.</p>
+          </>
+        )}
+
+        <label className={styles.label} htmlFor="pw">Contraseña para editar</label>
+        <PwField id="pw" value={pw} onChange={setPw} placeholder="Mínimo 6 caracteres" />
+        <div style={{ height: 10 }} />
+        <PwField id="pw2" value={pw2} onChange={setPw2} placeholder="Repite la contraseña" />
+        <p className={styles.hint}>Con ella entras al modo creador desde el lápiz del calendario. Si la pierdes no hay forma de recuperarla.</p>
+
+        <label className={styles.check}>
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+          <span className={styles.box} aria-hidden="true" />
+          <span>
+            <b>Recibir avisos por correo</b>
+            <small>Te escribimos a {accountEmail} cuando respondan o reaccionen a tus regalos.</small>
+          </span>
+        </label>
+        <label className={styles.check}>
+          <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
+          <span className={styles.box} aria-hidden="true" />
+          <span>
+            <b>Quiero recibir novedades y promociones de Lazo</b>
+            <small>Opcional. Puedes retirar tu permiso cuando quieras.</small>
+          </span>
+        </label>
+
+        <p role="alert" className={styles.err}>{err}</p>
+        <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Creando…" : `Crear mis ${n} regalos`}</button>
+      </form>
+      <AccountFooter email={accountEmail} onChanged={onChanged} />
+    </main>
+  );
+}
+
+export default function Crear() {
+  const [sess, setSess] = useState<Session | null | undefined>(undefined);
+  const [info, setInfo] = useState<{ max: number; calendars: MyCalendar[] } | null | undefined>(undefined);
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSess(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSess(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const uid = sess?.user.id;
+  const load = useCallback(async () => {
+    setInfo(await myCalendars());
+  }, []);
+  useEffect(() => {
+    if (!uid) return;
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
+  }, [uid, load]);
+
+  if (sess === undefined) return <main className={styles.page} data-bg="dark" aria-busy="true" />;
+  if (!sess) return <AuthScreen />;
+  if (info === undefined) return <main className={styles.page} data-bg="dark" aria-busy="true" />;
+  const email = sess.user.email ?? "tu cuenta";
+  if (info && info.calendars.length >= info.max) return <LimitScreen list={info.calendars} max={info.max} email={email} onChanged={load} />;
+  return <CrearForm accountEmail={email} onChanged={load} />;
+}

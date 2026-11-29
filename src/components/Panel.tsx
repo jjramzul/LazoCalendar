@@ -1,0 +1,265 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  adminChangePassword, adminGet, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
+  type Admin, type AdminGift,
+} from "@/lib/api";
+import styles from "./Panel.module.css";
+
+export const isFilled = (g: AdminGift) => {
+  if (g.kind === "foto" || g.kind === "audio") return (g.content.media?.length ?? 0) > 0;
+  if (g.kind === "spotify" || g.kind === "video") return !!g.content.url;
+  return g.body.trim().length > 0;
+};
+
+const REACT_LABEL: Record<string, string> = { heart: "Me encantó", smile: "Me hizo reír", spark: "Qué lindo", drop: "Me emocionó" };
+const REACT_ICON: Record<string, string> = {
+  heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
+  spark: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z",
+  drop: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z",
+};
+
+function PwField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className={styles.pwField}>
+      <input
+        ref={ref}
+        type="text"
+        className={show ? undefined : styles.masked}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        autoComplete="off"
+      />
+      <button type="button" className={styles.eyeBtn} onPointerDown={(e) => e.preventDefault()} onClick={() => { setShow((x) => !x); ref.current?.focus(); }} aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />{show && <path d="M4 20L20 4" />}</svg>
+      </button>
+    </div>
+  );
+}
+
+export default function Panel({ code }: { code: string }) {
+  const router = useRouter();
+  const [a, setA] = useState<Admin | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  const [all, setAll] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [oldPw, setOldPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [newPw2, setNewPw2] = useState("");
+  const [pwMsg, setPwMsg] = useState("");
+
+  const load = useCallback(async () => {
+    const pw = getSavedPw(code);
+    if (!pw) return router.replace(`/c/${code}`);
+    const r = await adminGet(code, pw);
+    if (r.error === "bad_password" || r.error === "not_found" || r.error === "locked") {
+      clearPw(code);
+      return router.replace(`/c/${code}`);
+    }
+    if (!r.data) return setState("error");
+    setA(r.data);
+    setState("ok");
+  }, [code, router]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  if (state === "loading") return <main className={styles.page} aria-busy="true" data-bg="calendar" />;
+  if (state === "error" || !a)
+    return (
+      <main className={styles.page} data-bg="calendar">
+        <h1 className={styles.h1}>Algo falló</h1>
+        <p className={styles.sub}>No pude cargar el panel. Revisa tu conexión.</p>
+      </main>
+    );
+
+  const now = new Date(a.server_now).getTime();
+  const link = typeof window !== "undefined" ? `${window.location.origin}/c/${a.gift_code}` : `/c/${a.gift_code}`;
+  const ready = a.gifts.filter(isFilled).length;
+  const missing = a.gifts.filter((g) => !isFilled(g)).map((g) => g.position);
+  const pct = Math.round((ready / a.gift_count) * 100);
+  const lastUnlocked = Math.max(0, ...a.gifts.filter((g) => new Date(g.unlock_at).getTime() <= now).map((g) => g.position));
+  const tzName = a.timezone === "America/Bogota" ? "hora de Bogotá" : a.timezone;
+  const first = a.gifts[0]?.unlock_at ?? a.server_now;
+  const last = a.gifts[a.gifts.length - 1]?.unlock_at ?? a.server_now;
+  const typeLabel = a.type === "adviento" ? "Adviento" : a.type === "cumpleanos" ? "Cumpleaños" : "Personalizado";
+  const rows = all ? a.gifts : a.gifts.slice(0, 5);
+
+  async function copy() {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      ok = true;
+    } catch {
+      // Sin HTTPS (p. ej. probando por la red local) no hay clipboard API: usamos el método clásico
+      const t = document.createElement("textarea");
+      t.value = link;
+      t.setAttribute("readonly", "");
+      t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+      document.body.appendChild(t);
+      t.focus();
+      t.setSelectionRange(0, link.length);
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  }
+
+  async function changePw(e: React.FormEvent) {
+    e.preventDefault();
+    if (newPw !== newPw2) return setPwMsg("Las contraseñas nuevas no coinciden.");
+    const err = await adminChangePassword(code, oldPw, newPw);
+    if (err) return setPwMsg(ERROR_TEXT[err]);
+    savePw(code, newPw);
+    setPwMsg("¡Listo! Contraseña actualizada.");
+    setOldPw("");
+    setNewPw("");
+    setNewPw2("");
+  }
+
+  const chip = (g: AdminGift): [string, string] => {
+    const unlocked = new Date(g.unlock_at).getTime() <= now;
+    if (g.opened_at) return ["Abierto", styles.chipOpen];
+    if (!isFilled(g)) return ["Falta llenar", styles.chipMiss];
+    if (unlocked) return g.position === lastUnlocked ? ["Hoy", styles.chipHoy] : ["Disponible", styles.chipHoy];
+    return ["Programado", styles.chipProg];
+  };
+
+  return (
+    <main className={styles.page} data-bg="calendar">
+      <div className={styles.top}>
+        <span className={styles.logo}>Lazo</span>
+        <span className={styles.pub}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Publicado
+        </span>
+      </div>
+
+      <h1 className={styles.h1}>Tu calendario</h1>
+      <p className={styles.sub}>{typeLabel} · {dayLabel(first, a.timezone)} al {dayLabel(last, a.timezone)} · {tzName}</p>
+
+      <section className={styles.share}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.shareImg} src="/3d/star.png" alt="" />
+        <div className={styles.eyebrow}>{a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"}</div>
+        <div className={styles.linkRow}>
+          <div className={styles.linkBox}>{link.replace(/^https?:\/\//, "")}</div>
+          <button type="button" className={styles.copy} onClick={copy}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10" /></svg>
+            {copied ? "¡Copiado!" : "Copiar"}
+          </button>
+        </div>
+        <div>
+          <div className={styles.small}>Código por si el link falla</div>
+          <div className={styles.bigCode}>{a.gift_code.slice(0, 4)} {a.gift_code.slice(4)}</div>
+        </div>
+        <Link href={`/c/${code}`} className={styles.view}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
+          Ver como {a.to_name ?? "ella"}
+        </Link>
+      </section>
+
+      <section className={styles.glass}>
+        <div className={styles.pwRow}>
+          <div>
+            <div className={styles.eyebrowLight}>Tu contraseña</div>
+            <div className={styles.dots}>••••••••</div>
+          </div>
+          <button type="button" className={styles.ghost} onClick={() => setPwOpen((o) => !o)} aria-expanded={pwOpen}>
+            {pwOpen ? "Cerrar" : "Cambiar"}
+          </button>
+        </div>
+        <p className={styles.note}>Es solo tuya. Sin cuenta, es la única forma de editar. Guárdala.</p>
+        {pwOpen && (
+          <form className={styles.pwForm} onSubmit={changePw}>
+            <PwField value={oldPw} onChange={setOldPw} placeholder="Contraseña actual" />
+            <PwField value={newPw} onChange={setNewPw} placeholder="Contraseña nueva (mín. 6)" />
+            <PwField value={newPw2} onChange={setNewPw2} placeholder="Confirma la contraseña nueva" />
+            <button type="submit" className={styles.save} disabled={!oldPw || newPw.length < 6 || !newPw2}>Guardar contraseña</button>
+            {pwMsg && <p role="status" className={styles.note}>{pwMsg}</p>}
+          </form>
+        )}
+      </section>
+
+      <section className={styles.glassPlain}>
+        <div className={styles.progHead}>
+          <span className={styles.progTitle}>{ready} de {a.gift_count} regalos listos</span>
+          <span className={styles.pct}>{pct}%</span>
+        </div>
+        <div className={styles.bar}><div style={{ width: `${pct}%` }} /></div>
+        <p className={styles.progNote}>
+          {missing.length === 0 ? "Todo listo. ¡Que lo disfrute!" : `Faltan por llenar: día${missing.length > 1 ? "s" : ""} ${missing.length > 8 ? missing.slice(0, 8).join(", ") + "…" : missing.join(", ")}.`}
+        </p>
+      </section>
+
+      <h2 className={styles.h2}>Actividad</h2>
+      <div className={styles.acts}>
+        {a.activity.length === 0 && <p className={styles.sub}>Aún no hay actividad. Aquí verás cuándo abre cada regalo y qué te escribe.</p>}
+        {a.activity.slice(0, 6).map((x, i) => (
+          <div key={i} className={styles.act}>
+            <div className={styles.actIcon} style={{ background: x.type === "reaction" ? "#CF3520" : "#14A352" }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={x.type === "reaction" ? REACT_ICON[x.icon] ?? REACT_ICON.heart : "M4 10h16v10H4zM3 7h18v3H3zM12 7v13"} />
+              </svg>
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div className={styles.actT}>
+                {x.type === "open" ? "Abrió" : "Reaccionó en"} el día {x.position} · {timeAgo(x.at, now)}
+              </div>
+              {x.type === "reaction" && (
+                <div className={styles.actS}>
+                  “{REACT_LABEL[x.icon] ?? x.icon}”{x.message ? <> y escribió: “{x.message}”</> : null}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.listHead}>
+        <h2 className={styles.h2} style={{ margin: 0 }}>Regalos</h2>
+        <button type="button" className={styles.linkBtn} onClick={() => setAll((v) => !v)}>
+          {all ? "Ver menos" : `Ver los ${a.gift_count}`}
+        </button>
+      </div>
+      <div className={styles.list}>
+        {rows.map((g) => {
+          const [label, cls] = chip(g);
+          return (
+            <Link key={g.position} href={`/c/${code}/editar/${g.position}`} className={styles.row}>
+              <div className={styles.n}>{g.position}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className={styles.rowT}>{g.title || "Sin contenido"}</div>
+                <div className={styles.rowS}>{isFilled(g) || g.title ? KIND_LABEL[g.kind] : "Elige un tipo de regalo"}</div>
+              </div>
+              <span className={`${styles.chip} ${cls}`}>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className={styles.corners}>
+        <Link href={`/c/${code}`} className={styles.corner} aria-label="Volver al calendario">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </Link>
+        <button type="button" className={styles.ghost} onClick={() => { clearPw(code); router.push(`/c/${code}`); }}>Salir del modo creador</button>
+      </div>
+    </main>
+  );
+}

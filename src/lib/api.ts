@@ -1,0 +1,303 @@
+import { supabase } from "./supabase";
+
+export type Kind = "texto" | "foto" | "audio" | "spotify" | "video" | "quiz" | "reto" | "reclamar";
+export type DayStatus = "locked" | "available" | "opened";
+
+export type Day = {
+  position: number;
+  unlock_at: string;
+  status: DayStatus;
+  kind: Kind | null;
+  title: string | null;
+  tag: string | null;
+};
+
+export type Calendar = {
+  type: string;
+  title: string;
+  from_name: string;
+  to_name: string | null;
+  start_date: string;
+  timezone: string;
+  gift_count: number;
+  server_now: string;
+  today_position: number | null;
+  next_unlock_at: string | null;
+  days: Day[];
+};
+
+export type QuizQ = { q: string; options: string[]; answer: number };
+export type GiftContent = {
+  media?: string[]; url?: string; reactions?: boolean;
+  quiz?: QuizQ[];
+  game?: "sopa";
+  words?: string[];
+};
+
+export type Reaction = { icon: string; message: string | null; created_at: string };
+
+export type Gift =
+  | { status: "locked"; position: number; unlock_at: string }
+  | { status: "closed"; position: number; unlock_at: string }
+  | {
+      status: "opened";
+      position: number;
+      kind: Kind;
+      title: string;
+      tag: string | null;
+      body: string;
+      content: GiftContent & Record<string, unknown>;
+      opened_at: string;
+      reactions: Reaction[];
+    };
+
+export const cleanCode = (c: string) => c.replace(/\s/g, "").toUpperCase();
+
+export async function getCalendar(code: string): Promise<Calendar | null> {
+  const { data, error } = await supabase.rpc("get_calendar", { p_code: cleanCode(code) });
+  if (error) throw error;
+  return data as Calendar | null;
+}
+
+export async function getGift(code: string, position: number): Promise<Gift | null> {
+  const { data, error } = await supabase.rpc("get_gift", { p_code: cleanCode(code), p_position: position });
+  if (error) throw error;
+  return data as Gift | null;
+}
+
+export async function openGift(code: string, position: number): Promise<Gift | null> {
+  const { data, error } = await supabase.rpc("open_gift", { p_code: cleanCode(code), p_position: position });
+  if (error) throw error;
+  return data as Gift | null;
+}
+
+export async function addReaction(code: string, position: number, icon: string, message: string) {
+  const { error } = await supabase.rpc("add_reaction", {
+    p_code: cleanCode(code),
+    p_position: position,
+    p_icon: icon,
+    p_message: message || null,
+  });
+  if (error) throw error;
+}
+
+/** "1 de diciembre" en la zona horaria del calendario */
+export function dayLabel(iso: string, tz: string) {
+  return new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", timeZone: tz });
+}
+
+export function monthLabel(iso: string, tz: string) {
+  const s = new Date(iso).toLocaleDateString("es", { month: "long", year: "numeric", timeZone: tz });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// ---------- Modo creador ----------
+export type AdminGift = {
+  position: number;
+  kind: Kind;
+  title: string;
+  tag: string | null;
+  body: string;
+  content: GiftContent;
+  opened_at: string | null;
+  unlock_at: string;
+  reactions: Reaction[];
+};
+export type Activity =
+  | { type: "open"; position: number; at: string }
+  | { type: "reaction"; position: number; at: string; icon: string; message: string | null };
+export type Admin = {
+  type: string;
+  title: string;
+  from_name: string;
+  to_name: string | null;
+  start_date: string;
+  timezone: string;
+  gift_count: number;
+  gift_code: string;
+  server_now: string;
+  gifts: AdminGift[];
+  activity: Activity[];
+};
+export type AdminError = "bad_password" | "locked" | "not_found" | "too_big" | "too_short" | "network";
+
+export async function adminGet(code: string, password: string): Promise<{ data?: Admin; error?: AdminError }> {
+  try {
+    const { data, error } = await supabase.rpc("get_admin", { p_code: cleanCode(code), p_password: password });
+    if (error) return { error: "network" };
+    if (data?.error) return { error: data.error as AdminError };
+    return { data: data as Admin };
+  } catch {
+    return { error: "network" };
+  }
+}
+
+export async function adminSaveGift(
+  code: string,
+  password: string,
+  g: { position: number; kind: Kind; title: string; tag: string | null; body: string; content: AdminGift["content"] },
+): Promise<AdminError | null> {
+  try {
+    const { data, error } = await supabase.rpc("update_gift", {
+      p_code: cleanCode(code),
+      p_password: password,
+      p_position: g.position,
+      p_kind: g.kind,
+      p_title: g.title,
+      p_tag: g.tag,
+      p_body: g.body,
+      p_content: g.content,
+    });
+    if (error) return "network";
+    return (data?.error as AdminError) ?? null;
+  } catch {
+    return "network";
+  }
+}
+
+export async function adminChangePassword(code: string, oldPw: string, newPw: string): Promise<AdminError | null> {
+  try {
+    const { data, error } = await supabase.rpc("change_password", { p_code: cleanCode(code), p_old: oldPw, p_new: newPw });
+    if (error) return "network";
+    return (data?.error as AdminError) ?? null;
+  } catch {
+    return "network";
+  }
+}
+
+export const pwKey = (code: string) => `lazo:pw:${cleanCode(code)}`;
+export function getSavedPw(code: string): string {
+  try {
+    return sessionStorage.getItem(pwKey(code)) ?? "";
+  } catch {
+    return "";
+  }
+}
+export function savePw(code: string, pw: string) {
+  try {
+    sessionStorage.setItem(pwKey(code), pw);
+  } catch {}
+}
+export function clearPw(code: string) {
+  try {
+    sessionStorage.removeItem(pwKey(code));
+  } catch {}
+}
+
+export const ERROR_TEXT: Record<AdminError, string> = {
+  bad_password: "Contraseña incorrecta.",
+  locked: "Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.",
+  not_found: "No encontré ese calendario.",
+  too_big: "El contenido es demasiado grande.",
+  too_short: "La contraseña debe tener al menos 6 caracteres.",
+  network: "No pude conectarme. Revisa tu conexión.",
+};
+
+export const KIND_LABEL: Record<Kind, string> = {
+  texto: "Texto",
+  foto: "Foto",
+  audio: "Nota de voz",
+  spotify: "Spotify",
+  video: "Video (link)",
+  quiz: "Quiz",
+  reto: "Reto",
+  reclamar: "Regalo para reclamar",
+};
+
+export const DEFAULT_TAG: Record<Kind, string> = {
+  texto: "Mensaje",
+  foto: "Foto",
+  audio: "Nota de voz",
+  spotify: "Música",
+  video: "Video",
+  quiz: "Quiz",
+  reto: "Reto",
+  reclamar: "Para reclamar",
+};
+
+export function timeAgo(iso: string, nowMs = Date.now()) {
+  const s = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "hace un momento";
+  if (s < 3600) return `hace ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `hace ${Math.floor(s / 3600)} h`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? "ayer" : `hace ${d} días`;
+}
+
+export function safeLinkClient(u: string): string | null {
+  try {
+    const x = new URL(u.trim());
+    return x.protocol === "https:" || x.protocol === "http:" ? x.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type NewCalendar = {
+  type: "adviento" | "cumpleanos" | "personalizado";
+  title: string; from_name: string; to_name: string; start_date: string;
+  timezone: string; gift_count: number; notify: boolean; marketing: boolean; password: string;
+};
+
+export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number };
+
+export async function myCalendars(): Promise<{ max: number; calendars: MyCalendar[] } | null> {
+  try {
+    const { data, error } = await supabase.rpc("my_calendars");
+    if (error || !data || data.error) return null;
+    return data as { max: number; calendars: MyCalendar[] };
+  } catch {
+    return null;
+  }
+}
+
+export async function claimCalendar(code: string, password: string): Promise<{ ok?: true; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc("claim_calendar", { p_code: cleanCode(code), p_password: password });
+    if (error) return { error: "No pude conectarme. Revisa tu conexión." };
+    if (data?.ok) return { ok: true };
+    const map: Record<string, string> = {
+      not_found: "No encontré ese calendario.",
+      bad_password: "La contraseña de edición no es correcta.",
+      locked: "Demasiados intentos. Espera 15 minutos.",
+      already_owned: "Ese calendario ya pertenece a otra cuenta.",
+      limit_reached: "Tu cuenta ya llegó a su límite de calendarios.",
+    };
+    return { error: map[data?.error as string] ?? "No se pudo vincular." };
+  } catch {
+    return { error: "No pude conectarme. Revisa tu conexión." };
+  }
+}
+
+export async function createCalendar(n: NewCalendar): Promise<{ code?: string; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc("create_calendar", {
+      p_type: n.type, p_title: n.title, p_from_name: n.from_name, p_to_name: n.to_name,
+      p_start_date: n.start_date, p_timezone: n.timezone, p_gift_count: n.gift_count,
+      p_notify: n.notify, p_marketing: n.marketing, p_password: n.password,
+    });
+    if (data?.error === "limit_reached") return { error: "Tu cuenta gratis incluye 1 calendario y ya lo usaste." };
+    if (data?.error === "auth_required") return { error: "Tu sesión venció. Entra de nuevo." };
+    if (error || !data?.gift_code) return { error: "No se pudo crear. Inténtalo de nuevo." };
+    return { code: data.gift_code as string };
+  } catch {
+    return { error: "No pude conectarme. Revisa tu conexión." };
+  }
+}
+
+/** Normaliza una lista de palabras para la sopa de letras: MAYÚSCULAS, sin tildes, 3–12 letras, sin repetidas. */
+export function parseWords(raw: string): { words: string[]; dropped: string[] } {
+  const seen = new Set<string>();
+  const words: string[] = [];
+  const dropped: string[] = [];
+  for (const part of raw.split(/[\n,;]+/)) {
+    const t = part.trim();
+    if (!t) continue;
+    const w = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (w.length < 3 || w.length > 12) { dropped.push(t); continue; }
+    if (seen.has(w)) continue;
+    seen.add(w);
+    words.push(w);
+  }
+  return { words: words.slice(0, 12), dropped: dropped.concat(words.slice(12)) };
+}
