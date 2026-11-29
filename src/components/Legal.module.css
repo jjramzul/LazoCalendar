@@ -1,0 +1,11 @@
+.updated{margin:8px 0 0;font-size:13px;color:rgba(255,241,227,.7)}
+.doc{margin-top:18px;font-size:15px;line-height:1.5}
+.doc h2{margin:24px 0 6px;font-family:var(--display);font-weight:700;font-size:28px;line-height:1}
+.doc p{margin:8px 0}
+.doc ul{margin:8px 0;padding-left:20px}
+.doc li{margin:4px 0}
+.doc a{color:var(--gold);text-decoration:underline}
+.nav{margin-top:28px;padding-top:16px;border-top:1px solid rgba(255,255,255,.14);display:flex;gap:18px;font-size:14px;font-weight:700}
+.nav a{color:var(--cream);text-decoration:underline}
+.links{margin:18px 0 0;text-align:center;font-size:13px;color:rgba(255,241,227,.75)}
+.links a{color:inherit;text-decoration:underline}

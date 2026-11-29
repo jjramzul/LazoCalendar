@@ -146,6 +146,9 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
         {info && <p role="status" className={styles.info}>{info}</p>}
         <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Un momento…" : mode === "in" ? "Entrar" : "Crear cuenta"}</button>
       </form>
+      <p className={styles.hint} style={{ textAlign: "center", marginTop: 16 }}>
+        Al continuar aceptas los <Link href="/terminos" style={{ textDecoration: "underline" }}>Términos</Link> y la <Link href="/privacidad" style={{ textDecoration: "underline" }}>Política de privacidad</Link>.
+      </p>
     </main>
   );
 }

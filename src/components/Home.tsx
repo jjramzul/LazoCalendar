@@ -95,6 +95,9 @@ export default function Home() {
         <Link href="/crear" className={styles.create}>
           Crear un calendario de regalos
         </Link>
+        <p className={styles.legal}>
+          <Link href="/terminos">Términos</Link> · <Link href="/privacidad">Privacidad</Link>
+        </p>
       </section>
     </main>
   );

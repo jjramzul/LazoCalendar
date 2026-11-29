@@ -123,6 +123,9 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
       )}
 
       <AccountFooter email={email} onChanged={reload} />
+      <p className={crear.hint} style={{ textAlign: "center", marginTop: 20 }}>
+        <Link href="/terminos" style={{ textDecoration: "underline" }}>Términos</Link> · <Link href="/privacidad" style={{ textDecoration: "underline" }}>Política de privacidad</Link>
+      </p>
     </main>
   );
 }

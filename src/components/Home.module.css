@@ -195,3 +195,6 @@
 .header{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 16px) 20px 0}
 .logo{font-family:var(--display);font-weight:700;font-size:34px;line-height:40px;color:var(--cream)}
 .account{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:var(--cream);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+.legal{margin:14px 0 0;text-align:center;font-size:13px;color:rgba(255,241,227,.7)}
+.legal a{color:inherit;text-decoration:underline}
