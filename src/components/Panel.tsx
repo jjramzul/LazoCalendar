@@ -62,7 +62,6 @@ export default function Panel({ code }: { code: string }) {
 
   const load = useCallback(async () => {
     const pw = getSavedPw(code);
-    if (!pw) return router.replace(`/c/${code}`);
     const r = await adminGet(code, pw);
     if (r.error === "bad_password" || r.error === "not_found" || r.error === "locked") {
       clearPw(code);
@@ -169,11 +168,15 @@ export default function Panel({ code }: { code: string }) {
           <div className={styles.small}>Código por si el link falla</div>
           <div className={styles.bigCode}>{a.gift_code.slice(0, 4)} {a.gift_code.slice(4)}</div>
         </div>
-        <Link href={`/c/${code}`} className={styles.view}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-          Ver como {a.to_name ?? "ella"}
-        </Link>
       </section>
+
+      <Link href={`/c/${code}/demo`} className={styles.demo}>
+        <span className={styles.demoIcon}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
+        <span>
+          <b>Ver demo</b>
+          <small>Abre todos los regalos para ver cómo quedaron. No se guarda nada.</small>
+        </span>
+      </Link>
 
       <section className={styles.glass}>
         <div className={styles.pwRow}>
@@ -185,13 +188,13 @@ export default function Panel({ code }: { code: string }) {
             {pwOpen ? "Cerrar" : "Cambiar"}
           </button>
         </div>
-        <p className={styles.note}>Es solo tuya. Sin cuenta, es la única forma de editar. Guárdala.</p>
+        <p className={styles.note}>{a.is_owner ? "Eres el dueño de este calendario: si la olvidas, puedes cambiarla aquí sin la actual." : "Es solo tuya. Sin cuenta, es la única forma de editar. Guárdala."}</p>
         {pwOpen && (
           <form className={styles.pwForm} onSubmit={changePw}>
-            <PwField value={oldPw} onChange={setOldPw} placeholder="Contraseña actual" />
+            {!a.is_owner && <PwField value={oldPw} onChange={setOldPw} placeholder="Contraseña actual" />}
             <PwField value={newPw} onChange={setNewPw} placeholder="Contraseña nueva (mín. 6)" />
             <PwField value={newPw2} onChange={setNewPw2} placeholder="Confirma la contraseña nueva" />
-            <button type="submit" className={styles.save} disabled={!oldPw || newPw.length < 6 || !newPw2}>Guardar contraseña</button>
+            <button type="submit" className={styles.save} disabled={(!a.is_owner && !oldPw) || newPw.length < 6 || !newPw2}>Guardar contraseña</button>
             {pwMsg && <p role="status" className={styles.note}>{pwMsg}</p>}
           </form>
         )}

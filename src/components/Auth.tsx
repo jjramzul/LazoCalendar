@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { claimCalendar, type MyCalendar } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import PwField from "./PwField";
@@ -77,6 +77,18 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
     setBusy(false);
   }
 
+  async function forgot() {
+    setErr("");
+    setInfo("");
+    const mail = email.trim();
+    if (!mail) return setErr("Escribe tu correo arriba y vuelve a pulsar.");
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(mail, { redirectTo: `${window.location.origin}/recuperar` });
+    setBusy(false);
+    if (error) return setErr(/rate|seconds|many/i.test(error.message) ? "Espera un minuto antes de pedir otro correo." : "No pudimos enviar el correo. Inténtalo de nuevo.");
+    setInfo("Si ese correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva. Mira también en spam.");
+  }
+
   async function google() {
     setErr("");
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${redirect}` } });
@@ -142,6 +154,9 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
             <PwField id="apw2" value={pw2} onChange={setPw2} placeholder="Repite la contraseña" />
           </>
         )}
+        {mode === "in" && (
+          <button type="button" className={styles.linkBtn} style={{ marginTop: 6 }} onClick={forgot} disabled={busy}>¿Olvidaste tu contraseña?</button>
+        )}
         <p role="alert" className={styles.err}>{err}</p>
         {info && <p role="status" className={styles.info}>{info}</p>}
         <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Un momento…" : mode === "in" ? "Entrar" : "Crear cuenta"}</button>
@@ -153,7 +168,7 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
   );
 }
 
-export function AccountFooter({ email, onChanged }: { email: string; onChanged: () => void }) {
+export function AccountFooter({ email, onChanged, canClaim = true }: { email: string; onChanged: () => void; canClaim?: boolean }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
@@ -168,10 +183,19 @@ export function AccountFooter({ email, onChanged }: { email: string; onChanged: 
     const r = await claimCalendar(code, pw);
     setBusy(false);
     if (r.ok) {
+      setOpen(false);
+      setCode("");
+      setPw("");
       setMsg({ ok: true, t: "¡Listo! Calendario vinculado a tu cuenta." });
-      setTimeout(onChanged, 700);
+      onChanged();
     } else setMsg({ ok: false, t: r.error ?? "No se pudo vincular." });
   }
+
+  useEffect(() => {
+    if (!msg?.ok) return;
+    const t = setTimeout(() => setMsg(null), 3500);
+    return () => clearTimeout(t);
+  }, [msg]);
 
   return (
     <div className={styles.account}>
@@ -179,13 +203,16 @@ export function AccountFooter({ email, onChanged }: { email: string; onChanged: 
         <span className={styles.mail}>{email}</span>
         <button type="button" className={styles.linkBtn} onClick={() => void supabase.auth.signOut()}>Cerrar sesión</button>
       </div>
-      <button type="button" className={styles.linkBtn} aria-expanded={open} onClick={() => setOpen((o) => !o)}>¿Ya creaste un calendario? Vincúlalo a tu cuenta</button>
-      {open && (
+      {msg?.ok && <p role="status" className={styles.info} style={{ margin: 0 }}>{msg.t}</p>}
+      {canClaim && (
+        <button type="button" className={styles.linkBtn} aria-expanded={open} onClick={() => { setOpen((o) => !o); setMsg(null); }}>¿Ya creaste un calendario? Vincúlalo a tu cuenta</button>
+      )}
+      {canClaim && open && (
         <form onSubmit={claim} className={styles.claim}>
           <input className={styles.input} style={{ marginTop: 0 }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código del calendario" autoCapitalize="characters" aria-label="Código del calendario" />
           <PwField id="cpw" value={pw} onChange={setPw} placeholder="Contraseña de edición" />
           <button type="submit" className={styles.primary} style={{ marginTop: 0 }} disabled={busy}>{busy ? "Vinculando…" : "Vincular"}</button>
-          {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? styles.info : styles.err} style={{ margin: 0 }}>{msg.t}</p>}
+          {msg && !msg.ok && <p role="alert" className={styles.err} style={{ margin: 0 }}>{msg.t}</p>}
         </form>
       )}
     </div>
@@ -202,8 +229,8 @@ export function LimitScreen({ list, max, email, onChanged }: { list: MyCalendar[
         <span className={styles.pill}>Tu cuenta</span>
         <span style={{ width: 44 }} />
       </div>
-      <h1 className={styles.h1}>Ya usaste tu calendario gratis</h1>
-      <p className={styles.lead}>Tu cuenta incluye {max} {max === 1 ? "calendario" : "calendarios"}. Más adelante habrá planes con más.</p>
+      <h1 className={styles.h1}>Ya usaste tus cupos</h1>
+      <p className={styles.lead}>Tu cuenta tiene {max} {max === 1 ? "cupo" : "cupos"} de calendario y ya los usaste. Puedes añadir otro cuando quieras.</p>
       {list.map((c) => (
         <div key={c.gift_code} className={styles.codeCard}>
           <div className={styles.codeLabel}>{c.title}</div>
@@ -211,8 +238,9 @@ export function LimitScreen({ list, max, email, onChanged }: { list: MyCalendar[
           <Link href={`/c/${c.gift_code}`} className={styles.copy} style={{ display: "inline-flex", alignItems: "center" }}>Abrir calendario</Link>
         </div>
       ))}
+      <Link href="/comprar" className={styles.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 18 }}>Añadir otro calendario</Link>
       <p className={styles.hint}>Para editar, abre el calendario y toca el lápiz de abajo.</p>
-      <AccountFooter email={email} onChanged={onChanged} />
+      <AccountFooter email={email} onChanged={onChanged} canClaim={false} />
     </main>
   );
 }

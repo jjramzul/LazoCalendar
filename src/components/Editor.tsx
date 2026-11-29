@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminGet, adminSaveGift, clearPw, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
+  adminGet, adminSaveGift, clearPw, demoMarkOpened, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
   type Admin, type AdminGift, type Kind, type QuizQ,
 } from "@/lib/api";
 import { mediaUrl } from "@/lib/supabase";
@@ -47,7 +47,6 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
   const load = useCallback(async () => {
     const pw = getSavedPw(code);
-    if (!pw) return router.replace(`/c/${code}`);
     const r = await adminGet(code, pw);
     if (r.error === "bad_password" || r.error === "not_found" || r.error === "locked") {
       clearPw(code);
@@ -301,9 +300,9 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
       <button type="button" className={styles.primary} onClick={save} disabled={saving || uploading}>{saving ? "Guardando…" : "Guardar regalo"}</button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`${styles.msg} ${msg.ok ? styles.ok : styles.bad}`}>{msg.text}</p>}
-      <Link href={`/c/${code}/${day}`} className={styles.secondary}>
+      <Link href={`/c/${code}/demo/${day}`} className={styles.secondary} onClick={() => demoMarkOpened(code, day)}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-        Vista previa como ella
+        Vista previa (demo)
       </Link>
     </main>
   );

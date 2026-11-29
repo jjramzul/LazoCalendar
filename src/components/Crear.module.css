@@ -59,3 +59,10 @@
 .check input:focus-visible+.box{outline:2px solid var(--gold);outline-offset:2px}
 .check b{display:block}
 .check small{display:block;margin-top:2px;font-size:13px;color:rgba(255,241,227,.8)}
+
+/* Escritorio/tablet: el móvil no cambia */
+@media (min-width:768px) and (min-height:600px){
+.page{max-width:560px;padding-top:40px}
+.h1{font-size:56px}
+.types{grid-template-columns:1fr 1fr}
+}

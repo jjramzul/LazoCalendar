@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import SlideToAct from "./SlideToAct";
-import { addReaction, dayLabel, getCalendar, getGift, openGift, type Calendar, type Gift, type Kind } from "@/lib/api";
+import {
+  addReaction, dayLabel, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
+  type Admin, type Calendar, type Gift, type Kind,
+} from "@/lib/api";
 import { mediaUrl, safeLink } from "@/lib/supabase";
 import Quiz from "./Quiz";
 import WordSearch from "./WordSearch";
@@ -18,32 +21,34 @@ const REACTIONS = [
 
 const LINK_LABEL: Partial<Record<Kind, string>> = { spotify: "Abrir en Spotify", video: "Ver el video" };
 
-function Top({ code, day, total }: { code: string; day: number; total?: number }) {
+function Top({ base, day, total, demo }: { base: string; day: number; total?: number; demo?: boolean }) {
   return (
     <div className={styles.top}>
-      <Link href={`/c/${code}`} className={styles.round} aria-label="Volver al calendario">
+      <Link href={base} className={styles.round} aria-label="Volver al calendario">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </Link>
-      <span className={styles.pill}>Regalo {day}{total ? ` de ${total}` : ""}</span>
+      <span className={styles.pill}>{demo ? "Demo · " : ""}Regalo {day}{total ? ` de ${total}` : ""}</span>
       <span style={{ width: 44 }} />
     </div>
   );
 }
 
-function Notice({ code, title, text }: { code: string; title: string; text: string }) {
+function Notice({ base, title, text }: { base: string; title: string; text: string }) {
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
-      <Top code={code} day={0} />
+      <Top base={base} day={0} />
       <div className={styles.center}>
         <h1 className={styles.h1}>{title}</h1>
         <p className={styles.sub}>{text}</p>
-        <Link href={`/c/${code}`} className={styles.cta}>Volver al calendario</Link>
+        <Link href={base} className={styles.cta}>Volver al calendario</Link>
       </div>
     </main>
   );
 }
 
-export default function GiftView({ code, day }: { code: string; day: number }) {
+export default function GiftView({ code, day, demo = false }: { code: string; day: number; demo?: boolean }) {
+  const base = demo ? `/c/${code}/demo` : `/c/${code}`;
+  const [admin, setAdmin] = useState<Admin | null>(null);
   const [cal, setCal] = useState<Calendar | null>(null);
   const [gift, setGift] = useState<Gift | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
@@ -53,7 +58,17 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
 
   const load = useCallback(async () => {
     try {
-      const [c, g] = await Promise.all([getCalendar(code), getGift(code, day)]);
+      let c: Calendar | null;
+      let g: Gift | null;
+      if (demo) {
+        const r = await demoLoad(code);
+        if (!r.admin) return setState(r.error === "network" ? "error" : "missing");
+        setAdmin(r.admin);
+        c = demoCalendar(r.admin, code);
+        g = demoGift(r.admin, code, day);
+      } else {
+        [c, g] = await Promise.all([getCalendar(code), getGift(code, day)]);
+      }
       if (!c || !g) return setState("missing");
       setCal(c);
       setGift(g);
@@ -61,7 +76,7 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
     } catch {
       setState("error");
     }
-  }, [code, day]);
+  }, [code, day, demo]);
 
   useEffect(() => {
     const t = setTimeout(load, 0);
@@ -69,14 +84,14 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
   }, [load]);
 
   if (state === "loading") return <main className={`${styles.page} ${styles.dark}`} data-bg="dark" aria-busy="true" />;
-  if (state === "missing") return <Notice code={code} title="No lo encontré" text="Ese regalo no existe en este calendario." />;
+  if (state === "missing") return <Notice base={base} title="No lo encontré" text="Ese regalo no existe en este calendario." />;
   if (state === "error" || !cal || !gift)
-    return <Notice code={code} title="Algo falló" text="No pude cargar el regalo. Revisa tu conexión e inténtalo otra vez." />;
+    return <Notice base={base} title="Algo falló" text="No pude cargar el regalo. Revisa tu conexión e inténtalo otra vez." />;
 
   if (gift.status === "locked") {
     return (
       <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
-        <Top code={code} day={day} total={cal.gift_count} />
+        <Top base={base} day={day} total={cal.gift_count} demo={demo} />
         <div className={styles.center}>
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="5" y="11" width="14" height="9" rx="2.5" />
@@ -84,7 +99,7 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
           </svg>
           <h1 className={styles.h1}>Todavía no</h1>
           <p className={styles.sub}>Este regalo se abre el {dayLabel(gift.unlock_at, cal.timezone)}. Vuelve ese día.</p>
-          <Link href={`/c/${code}`} className={styles.cta}>Volver al calendario</Link>
+          <Link href={base} className={styles.cta}>Volver al calendario</Link>
         </div>
       </main>
     );
@@ -93,7 +108,7 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
   if (gift.status === "closed") {
     return (
       <main className={`${styles.page} ${styles.green}`} data-bg="green">
-        <Top code={code} day={day} total={cal.gift_count} />
+        <Top base={base} day={day} total={cal.gift_count} demo={demo} />
         <div className={styles.center}>
           <span className={styles.pill}>Regalo cerrado</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -106,6 +121,14 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
             label="Desliza para abrir"
             onComplete={async () => {
               try {
+                if (demo) {
+                  const ag = admin?.gifts.find((x) => x.position === day);
+                  if (!admin || !ag) return false;
+                  demoMarkOpened(code, day);
+                  setGift(demoOpenedGift(ag));
+                  setCal(demoCalendar(admin, code));
+                  return;
+                }
                 const g = await openGift(code, day);
                 if (!g || g.status !== "opened") return false;
                 setGift(g);
@@ -135,6 +158,11 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
   async function send() {
     setSent("sending");
     try {
+      if (demo) {
+        setMsg("");
+        setSent("done");
+        return;
+      }
       await addReaction(code, day, sel, msg.trim());
       setMsg("");
       setSent("done");
@@ -145,7 +173,7 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
 
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
-      <Top code={code} day={day} total={cal.gift_count} />
+      <Top base={base} day={day} total={cal.gift_count} demo={demo} />
       <section className={styles.card}>
         {(media.length > 0 || link || gift.kind === "foto" || gift.kind === "audio") && (
           <div className={styles.photo}>
@@ -224,7 +252,7 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z" /></svg>
           </button>
         </form>
-        {sent === "done" && <p className={styles.ok} role="status">¡Enviado! {cal.from_name} lo va a ver.</p>}
+        {sent === "done" && <p className={styles.ok} role="status">{demo ? "Demo: no se envió nada." : `¡Enviado! ${cal.from_name} lo va a ver.`}</p>}
         {sent === "error" && <p className={styles.ok} role="alert">No se pudo enviar. Inténtalo otra vez.</p>}
         {gift.reactions.length > 0 && sent === "idle" && (
           <p className={styles.ok}>Ya le enviaste {gift.reactions.length} {gift.reactions.length === 1 ? "reacción" : "reacciones"} a este regalo.</p>
@@ -237,10 +265,10 @@ export default function GiftView({ code, day }: { code: string; day: number }) {
           <div style={{ flex: 1 }}>
             <div className={styles.kicker}>Regalo {next}</div>
             <div className={styles.nextT}>
-              {nextDay.status === "locked" ? `Se abre el ${dayLabel(nextDay.unlock_at, cal.timezone)}` : "Ya puedes abrirlo"}
+              {nextDay.status === "locked" && !demo ? `Se abre el ${dayLabel(nextDay.unlock_at, cal.timezone)}` : "Ya puedes abrirlo"}
             </div>
           </div>
-          <Link href={nextDay.status === "locked" ? `/c/${code}` : `/c/${code}/${next}`} className={styles.cal}>
+          <Link href={nextDay.status === "locked" ? base : `${base}/${next}`} className={styles.cal}>
             {nextDay.status === "locked" ? "Calendario" : "Abrir"}
           </Link>
         </footer>

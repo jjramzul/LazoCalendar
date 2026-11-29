@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCalendar, monthLabel, type Calendar, type Day, type Kind } from "@/lib/api";
+import { demoCalendar, demoLoad, getCalendar, monthLabel, type Calendar, type Day, type Kind } from "@/lib/api";
 import EditSheet from "./EditSheet";
 import styles from "./CalendarView.module.css";
 
@@ -68,7 +68,7 @@ function Countdown({ target, offset, onZero }: { target: string | null; offset: 
   );
 }
 
-function Message({ title, text }: { title: string; text: string }) {
+function Message({ title, text, href = "/", cta = "Volver al inicio" }: { title: string; text: string; href?: string; cta?: string }) {
   return (
     <main className={styles.page} data-bg="calendar">
       <div className={styles.top}>
@@ -76,12 +76,14 @@ function Message({ title, text }: { title: string; text: string }) {
       </div>
       <h1 className={styles.h1}>{title}</h1>
       <p className={styles.meta}>{text}</p>
-      <Link href="/" className={styles.back}>Volver al inicio</Link>
+      <Link href={href} className={styles.back}>{cta}</Link>
     </main>
   );
 }
 
-export default function CalendarView({ code }: { code: string }) {
+export default function CalendarView({ code, demo = false }: { code: string; demo?: boolean }) {
+  const base = demo ? `/c/${code}/demo` : `/c/${code}`;
+  const [noPw, setNoPw] = useState(false);
   const [cal, setCal] = useState<Calendar | null>(null);
   const [offset, setOffset] = useState(0);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
@@ -90,7 +92,18 @@ export default function CalendarView({ code }: { code: string }) {
 
   const load = useCallback(async () => {
     try {
-      const c = await getCalendar(code);
+      let c: Calendar | null;
+      if (demo) {
+        const r = await demoLoad(code);
+        if (!r.admin) {
+          if (r.error === "network") return setState("error");
+          setNoPw(true);
+          return setState("error");
+        }
+        c = demoCalendar(r.admin, code);
+      } else {
+        c = await getCalendar(code);
+      }
       if (!c) return setState("missing");
       setOffset(new Date(c.server_now).getTime() - Date.now());
       setCal(c);
@@ -98,7 +111,7 @@ export default function CalendarView({ code }: { code: string }) {
     } catch {
       setState("error");
     }
-  }, [code]);
+  }, [code, demo]);
 
   useEffect(() => {
     const t = setTimeout(load, 0);
@@ -108,6 +121,8 @@ export default function CalendarView({ code }: { code: string }) {
   if (state === "loading") return <main className={styles.page} data-bg="calendar" aria-busy="true" />;
   if (state === "missing")
     return <Message title="No encontré ese código" text="Revisa que tenga 8 caracteres y vuelve a intentarlo." />;
+  if (noPw)
+    return <Message title="Necesito tu clave" text="Entra a la edición con tu contraseña y vuelve a pulsar Ver demo." href={`/c/${code}/editar`} cta="Ir a editar" />;
   if (state === "error" || !cal)
     return <Message title="Algo falló" text="No pude cargar tus regalos. Revisa tu conexión e inténtalo otra vez." />;
 
@@ -138,28 +153,35 @@ export default function CalendarView({ code }: { code: string }) {
         <div style={{ width: `${(openedCount / cal.gift_count) * 100}%` }} />
       </div>
 
-      <Countdown target={cal.next_unlock_at} offset={offset} onZero={load} />
+      {demo ? (
+        <div className={styles.demoBar} role="status">
+          <b>Modo demo</b>
+          <span>Todos los regalos están abiertos para que los revises. No se guarda nada ni se avisa a nadie.</span>
+        </div>
+      ) : (
+        <Countdown target={cal.next_unlock_at} offset={offset} onZero={load} />
+      )}
 
       <div className={styles.grid}>
         {cal.days.map((d) => (
-          <Tile key={d.position} d={d} code={code} isToday={d.position === today} />
+          <Tile key={d.position} d={d} base={base} isToday={d.position === today} demo={demo} />
         ))}
       </div>
 
       <div className={styles.corners}>
-        <Link href="/" className={styles.corner} aria-label="Volver al inicio">
+        <Link href={demo ? `/c/${code}/editar` : "/"} className={styles.corner} aria-label={demo ? "Salir del demo" : "Volver al inicio"}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10" /></svg>
         </Link>
-        <button type="button" className={styles.corner} onClick={() => setEditing(true)} aria-label="Editar este calendario">
+        {demo ? <span /> : <button type="button" className={styles.corner} onClick={() => setEditing(true)} aria-label="Editar este calendario">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
-        </button>
+        </button>}
       </div>
       {editing && <EditSheet code={code} onClose={closeEdit} />}
     </main>
   );
 }
 
-function Tile({ d, code, isToday }: { d: Day; code: string; isToday: boolean }) {
+function Tile({ d, base, isToday, demo }: { d: Day; base: string; isToday: boolean; demo: boolean }) {
   const n = d.position;
   const locked = d.status === "locked";
   const open = d.status === "opened";
@@ -172,7 +194,7 @@ function Tile({ d, code, isToday }: { d: Day; code: string; isToday: boolean }) 
       <>
         <div className={styles.todayTop}>
           <span className={styles.todayNum}>{n}</span>
-          <span className={styles.hoy}>Hoy</span>
+          <span className={styles.hoy}>{demo ? "Demo" : "Hoy"}</span>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.todayImg} src="/3d/gift_red.png" alt="" />
@@ -218,6 +240,6 @@ function Tile({ d, code, isToday }: { d: Day; code: string; isToday: boolean }) 
   return locked ? (
     <div className={cls} aria-disabled="true">{content}</div>
   ) : (
-    <Link href={`/c/${code}/${n}`} className={cls} aria-label={`Abrir el regalo del día ${n}`}>{content}</Link>
+    <Link href={`${base}/${n}`} className={cls} aria-label={`Abrir el regalo del día ${n}`}>{content}</Link>
   );
 }

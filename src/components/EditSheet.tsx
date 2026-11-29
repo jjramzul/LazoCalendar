@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { adminGet, ERROR_TEXT, savePw } from "@/lib/api";
 import styles from "./EditSheet.module.css";
 
@@ -122,6 +123,7 @@ export default function EditSheet({ code, onClose }: { code: string; onClose: ()
         <p role="alert" className={styles.err}>{err}</p>
 
         <button type="submit" className={styles.go} disabled={busy || !pw}>{busy ? "Entrando…" : "Entrar"}</button>
+        <Link href="/perfil" className={styles.forgot}>¿La olvidaste? Entra con tu cuenta, ahí no la necesitas</Link>
         <button type="button" className={styles.cancel} onClick={onClose}>Cancelar</button>
       </form>
     </div>

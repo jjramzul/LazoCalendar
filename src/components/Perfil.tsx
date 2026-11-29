@@ -94,7 +94,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
       <div className={styles.stats}>
         <div><b>{info ? list.length : "–"}</b><span>{list.length === 1 ? "calendario" : "calendarios"}</span></div>
         <div><b>{info ? list.reduce((a, c) => a + c.gift_count, 0) : "–"}</b><span>regalos</span></div>
-        <div><b>{info ? `${list.length}/${max}` : "–"}</b><span>plan gratis</span></div>
+        <div><b>{info ? `${list.length}/${max}` : "–"}</b><span>cupos usados</span></div>
       </div>
 
       <h2 className={styles.h2}>Mis calendarios</h2>
@@ -116,13 +116,11 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
         </div>
       ))}
 
-      {full ? (
-        <p className={crear.hint} style={{ marginTop: 14 }}>Ya usaste {max === 1 ? "tu calendario gratis" : `tus ${max} calendarios`}. Más adelante habrá planes con más.</p>
-      ) : (
-        <Link href="/crear" className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>Crear calendario</Link>
-      )}
+      <Link href={full ? "/comprar" : "/crear"} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+        {full ? "Añadir otro calendario" : "Crear calendario"}
+      </Link>
 
-      <AccountFooter email={email} onChanged={reload} />
+      <AccountFooter email={email} onChanged={reload} canClaim={!full} />
       <p className={crear.hint} style={{ textAlign: "center", marginTop: 20 }}>
         <Link href="/terminos" style={{ textDecoration: "underline" }}>Términos</Link> · <Link href="/privacidad" style={{ textDecoration: "underline" }}>Política de privacidad</Link>
       </p>

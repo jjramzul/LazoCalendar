@@ -116,6 +116,7 @@ export type Admin = {
   gift_count: number;
   gift_code: string;
   server_now: string;
+  is_owner?: boolean;
   gifts: AdminGift[];
   activity: Activity[];
 };
@@ -276,7 +277,7 @@ export async function createCalendar(n: NewCalendar): Promise<{ code?: string; e
       p_start_date: n.start_date, p_timezone: n.timezone, p_gift_count: n.gift_count,
       p_notify: n.notify, p_marketing: n.marketing, p_password: n.password,
     });
-    if (data?.error === "limit_reached") return { error: "Tu cuenta gratis incluye 1 calendario y ya lo usaste." };
+    if (data?.error === "limit_reached") return { error: "Ya usaste todos los cupos de tu cuenta. Añade otro desde tu perfil." };
     if (data?.error === "auth_required") return { error: "Tu sesión venció. Entra de nuevo." };
     if (error || !data?.gift_code) return { error: "No se pudo crear. Inténtalo de nuevo." };
     return { code: data.gift_code as string };
@@ -300,4 +301,103 @@ export function parseWords(raw: string): { words: string[]; dropped: string[] } 
     words.push(w);
   }
   return { words: words.slice(0, 12), dropped: dropped.concat(words.slice(12)) };
+}
+
+export type Quote = { price: number; percent: number; final: number; coupon?: string | null };
+
+const BUY_ERRORS: Record<string, string> = {
+  invalid_coupon: "Ese cupón no es válido o ya no está disponible.",
+  too_many: "Demasiados intentos con cupones. Espera unos minutos.",
+  auth_required: "Tu sesión venció. Entra de nuevo.",
+  payments_unavailable: "Los pagos aún no están habilitados.",
+};
+
+export async function quoteCalendar(coupon: string): Promise<{ quote?: Quote; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc("quote_calendar", { p_coupon: coupon.trim() || null });
+    if (error || !data) return { error: "No pude conectarme. Revisa tu conexión." };
+    if (data.error) return { error: BUY_ERRORS[data.error as string] ?? "No se pudo calcular el precio." };
+    return { quote: data as Quote };
+  } catch {
+    return { error: "No pude conectarme. Revisa tu conexión." };
+  }
+}
+
+export async function buyCalendar(coupon: string): Promise<{ ok?: true; paid?: number; error?: string }> {
+  try {
+    const { data, error } = await supabase.rpc("buy_calendar", { p_coupon: coupon.trim() || null });
+    if (error || !data) return { error: "No pude conectarme. Revisa tu conexión." };
+    if (data.error) return { error: BUY_ERRORS[data.error as string] ?? "No se pudo completar la compra." };
+    return { ok: true, paid: data.paid as number };
+  } catch {
+    return { error: "No pude conectarme. Revisa tu conexión." };
+  }
+}
+
+export function money(n: number): string {
+  return n === 0 ? "Gratis" : `$${n.toLocaleString("es-CO")} COP`;
+}
+
+// ---------- Demo (vista del creador: todo desbloqueado, no guarda nada) ----------
+const demoKey = (code: string) => `lazo:demo:${cleanCode(code)}`;
+
+function demoOpened(code: string): number[] {
+  try {
+    const raw = sessionStorage.getItem(demoKey(code));
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((n) => typeof n === "number") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function demoMarkOpened(code: string, position: number) {
+  try {
+    const s = new Set(demoOpened(code));
+    s.add(position);
+    sessionStorage.setItem(demoKey(code), JSON.stringify([...s]));
+  } catch {
+    /* sin sessionStorage: solo se pierde el check visual */
+  }
+}
+
+/** Carga el calendario completo con la clave guardada del creador */
+export async function demoLoad(code: string): Promise<{ admin?: Admin; error?: AdminError }> {
+  const r = await adminGet(code, getSavedPw(code));
+  return { admin: r.data, error: r.error };
+}
+
+export function demoCalendar(a: Admin, code: string): Calendar {
+  const opened = new Set(demoOpened(code));
+  const days: Day[] = a.gifts.map((g) => {
+    const open = opened.has(g.position);
+    return {
+      position: g.position,
+      unlock_at: g.unlock_at,
+      status: open ? "opened" : "available",
+      kind: open ? g.kind : null,
+      title: open ? g.title : null,
+      tag: open ? g.tag : null,
+    };
+  });
+  const firstClosed = days.find((d) => d.status === "available");
+  return {
+    type: a.type, title: a.title, from_name: a.from_name, to_name: a.to_name, start_date: a.start_date,
+    timezone: a.timezone, gift_count: a.gift_count, server_now: a.server_now,
+    today_position: firstClosed?.position ?? null, next_unlock_at: null, days,
+  };
+}
+
+export function demoGift(a: Admin, code: string, position: number): Gift | null {
+  const g = a.gifts.find((x) => x.position === position);
+  if (!g) return null;
+  if (!demoOpened(code).includes(position)) return { status: "closed", position, unlock_at: g.unlock_at };
+  return demoOpenedGift(g);
+}
+
+export function demoOpenedGift(g: AdminGift): Gift {
+  return {
+    status: "opened", position: g.position, kind: g.kind, title: g.title, tag: g.tag, body: g.body,
+    content: g.content as GiftContent & Record<string, unknown>, opened_at: new Date().toISOString(), reactions: [],
+  };
 }

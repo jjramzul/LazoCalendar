@@ -53,3 +53,9 @@
 .seg{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px;border-radius:26px;background:rgba(255,255,255,.08)}
 .seg button{height:44px;border-radius:22px;border:0;background:transparent;color:var(--cream);font-size:15px;font-weight:700;cursor:pointer}
 .seg .segOn{background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118}
+
+/* Escritorio/tablet: el móvil no cambia */
+@media (min-width:768px) and (min-height:600px){
+.page{max-width:640px;padding-top:40px}
+.h1{font-size:56px}
+}
