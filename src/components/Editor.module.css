@@ -59,3 +59,6 @@
 .page{max-width:640px;padding-top:40px}
 .h1{font-size:56px}
 }
+
+button.secondary{color:var(--cream);cursor:pointer;font-family:inherit}
+button.secondary:disabled{opacity:.6}

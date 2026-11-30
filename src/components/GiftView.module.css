@@ -47,3 +47,21 @@
 .photo{height:300px}
 .h1{font-size:60px}
 }
+
+.coupon{margin-top:16px;filter:drop-shadow(0 20px 36px rgba(255,150,80,.25))}
+.cpTop,.cpBottom{background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;position:relative}
+.cpTop{border-radius:30px 30px 0 0;padding:20px 20px 22px;
+  -webkit-mask:radial-gradient(circle 13px at 0 100%,#0000 97%,#000) left bottom/51% 100% no-repeat,radial-gradient(circle 13px at 100% 100%,#0000 97%,#000) right bottom/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 100%,#0000 97%,#000) left bottom/51% 100% no-repeat,radial-gradient(circle 13px at 100% 100%,#0000 97%,#000) right bottom/51% 100% no-repeat}
+.cpBottom{border-radius:0 0 30px 30px;padding:20px 22px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  -webkit-mask:radial-gradient(circle 13px at 0 0,#0000 97%,#000) left top/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,#0000 97%,#000) right top/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 0,#0000 97%,#000) left top/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,#0000 97%,#000) right top/51% 100% no-repeat}
+.cpBottom::before{content:"";position:absolute;left:20px;right:20px;top:-1px;border-top:2px dashed rgba(58,33,24,.35)}
+.cpHead{display:flex;align-items:center;justify-content:space-between}
+.cpIcon{width:44px;height:44px;border-radius:22px;background:#3a2118;color:#ffe3cf;display:flex;align-items:center;justify-content:center}
+.cpEyebrow{margin-top:16px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+.cpTitle{margin:6px 0 0;font-family:var(--display);font-weight:700;font-size:44px;line-height:.95}
+.cpSmall{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.cpNum{font-family:var(--display);font-weight:700;font-size:34px;line-height:1}
+.cpBars{flex:1;height:34px;border-radius:3px;opacity:.8;background:repeating-linear-gradient(90deg,#3a2118 0 2px,transparent 2px 5px,#3a2118 5px 6px,transparent 6px 10px,#3a2118 10px 13px,transparent 13px 16px)}
+.cpDate{font-size:14px;font-weight:700;text-align:right}

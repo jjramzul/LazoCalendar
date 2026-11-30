@@ -40,6 +40,49 @@ function Santa({ size = 34 }: { size?: number }) {
 function Profile({ sess, info, reload }: { sess: Session; info: { max: number; calendars: MyCalendar[] } | null | undefined; reload: () => void }) {
   const [name, setName] = useState(() => displayName(sess));
   const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [note, setNote] = useState<{ code: string; text: string } | null>(null);
+  async function copyLink(url: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch {
+      try {
+        const t = document.createElement("textarea");
+        t.value = url;
+        t.setAttribute("readonly", "");
+        t.style.position = "fixed";
+        t.style.opacity = "0";
+        document.body.appendChild(t);
+        t.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(t);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  async function share(c: { gift_code: string; title: string }) {
+    const url = `${window.location.origin}/c/${c.gift_code}`;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: c.title, text: "Te preparé un calendario de regalos. Ábrelo aquí:", url });
+        return;
+      } catch (e) {
+        const name = e instanceof Error ? e.name : "error";
+        if (name === "AbortError") return; // cerró el menú de compartir
+        setNote({ code: c.gift_code, text: `No se pudo abrir el menú de compartir (${name}${e instanceof Error && e.message ? `: ${e.message}` : ""}). ` });
+      }
+    }
+    if (await copyLink(url)) {
+      setCopied(c.gift_code);
+      setTimeout(() => { setCopied(""); setNote(null); }, 4000);
+    } else {
+      window.prompt("Copia este link:", url);
+    }
+  }
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -111,7 +154,15 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
           <div className={styles.actions}>
             <Link href={`/c/${c.gift_code}`} className={styles.mini}>Abrir</Link>
             <Link href={`/c/${c.gift_code}/editar`} className={styles.miniGhost}>Editar</Link>
+            <button type="button" className={styles.share} onClick={() => void share(c)} aria-label={`Compartir el link de ${c.title}`}>
+              {copied === c.gift_code ? (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+              ) : (
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z" /></svg>
+              )}
+            </button>
           </div>
+          {note?.code === c.gift_code && <p className={styles.shareNote} role="status">{note.text}Copié el link.</p>}
         </div>
       ))}
 

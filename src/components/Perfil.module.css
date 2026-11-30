@@ -21,3 +21,8 @@
 .miniGhost{height:42px;padding:0 20px;border-radius:21px;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:15px;font-weight:700;display:inline-flex;align-items:center;cursor:pointer}
 .nameForm .mini{background:#cf3520;color:#fff1e3}
 .nameForm .miniGhost{color:var(--cream)}
+
+.share{margin-left:auto;width:42px;height:42px;border-radius:21px;border:1.5px solid currentColor;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.share:active{transform:scale(.93)}
+
+.shareNote{margin:8px 0 0;font-size:12px;line-height:1.3;opacity:.75}

@@ -174,6 +174,29 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
       <Top base={base} day={day} total={cal.gift_count} demo={demo} />
+      {gift.kind === "reclamar" ? (
+        <div className={styles.coupon}>
+          <div className={styles.cpTop}>
+            <div className={styles.cpHead}>
+              <span className={styles.cpIcon} aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2 0-4-1-4-3 2 0 4 1 4 3zM12 7c2 0 4-1 4-3-2 0-4 1-4 3z" /></svg>
+              </span>
+              <span className={styles.chip}>{gift.tag || "Para reclamar"}</span>
+            </div>
+            <div className={styles.cpEyebrow}>Cupón de regalo</div>
+            <h1 className={styles.cpTitle}>{gift.title}</h1>
+            {gift.body ? <p className={styles.text}>{gift.body}</p> : null}
+          </div>
+          <div className={styles.cpBottom}>
+            <div>
+              <div className={styles.cpSmall}>Cupón Nº</div>
+              <div className={styles.cpNum}>{String(day).padStart(2, "0")}</div>
+            </div>
+            <div className={styles.cpBars} aria-hidden="true" />
+            <div className={styles.cpDate}>{dateStr}</div>
+          </div>
+        </div>
+      ) : (
       <section className={styles.card}>
         {(media.length > 0 || link || gift.kind === "foto" || gift.kind === "audio") && (
           <div className={styles.photo}>
@@ -207,6 +230,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         <h1 className={styles.cardTitle}>{gift.title}</h1>
         <p className={styles.text}>{gift.body}</p>
       </section>
+      )}
 
       {quizQs.length > 0 && (
         <section className={styles.glass}><Quiz key={`q${day}`} questions={quizQs} /></section>

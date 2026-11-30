@@ -122,10 +122,11 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     if (file.current) file.current.value = "";
   }
 
-  async function save() {
+  async function save(): Promise<boolean> {
     const cleanUrl = url.trim();
     if (showLink && cleanUrl && !safeLinkClient(cleanUrl)) {
-      return setMsg({ ok: false, text: "Ese link no parece válido. Debe empezar por https://" });
+      setMsg({ ok: false, text: "Ese link no parece válido. Debe empezar por https://" });
+      return false;
     }
     setSaving(true);
     setMsg(null);
@@ -138,7 +139,8 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         const ai = opts.findIndex((o) => o.idx === x.answer);
         if (!x.q.trim() || opts.length < 2 || ai < 0) {
           setSaving(false);
-          return setMsg({ ok: false, text: "Cada pregunta necesita enunciado, mínimo 2 opciones y una respuesta correcta marcada." });
+          setMsg({ ok: false, text: "Cada pregunta necesita enunciado, mínimo 2 opciones y una respuesta correcta marcada." });
+          return false;
         }
         clean.push({ q: x.q.trim(), options: opts.map((o) => o.t), answer: ai });
       }
@@ -147,7 +149,8 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     if (kind === "reto" && sopa) {
       if (parsed.words.length < 3) {
         setSaving(false);
-        return setMsg({ ok: false, text: "Escribe al menos 3 palabras para la sopa de letras." });
+        setMsg({ ok: false, text: "Escribe al menos 3 palabras para la sopa de letras." });
+        return false;
       }
       content.game = "sopa";
       content.words = parsed.words;
@@ -161,11 +164,23 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     if (err) {
       if (err === "bad_password" || err === "locked") {
         clearPw(code);
-        return router.replace(`/c/${code}`);
+        router.replace(`/c/${code}`);
+        return false;
       }
-      return setMsg({ ok: false, text: ERROR_TEXT[err] });
+      setMsg({ ok: false, text: ERROR_TEXT[err] });
+      return false;
     }
     setMsg({ ok: true, text: "¡Guardado!" });
+    return true;
+  }
+
+  /** Guarda lo que llevas y recién entonces abre la vista previa, para no perder cambios. */
+  async function preview() {
+    if (saving || uploading) return;
+    if (await save()) {
+      demoMarkOpened(code, day);
+      router.push(`/c/${code}/demo/${day}`);
+    }
   }
 
   const uploadTitle = kind === "audio" ? "Sube una nota de voz" : multi ? "Sube tus fotos" : "Sube una foto";
@@ -300,10 +315,10 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
       <button type="button" className={styles.primary} onClick={save} disabled={saving || uploading}>{saving ? "Guardando…" : "Guardar regalo"}</button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`${styles.msg} ${msg.ok ? styles.ok : styles.bad}`}>{msg.text}</p>}
-      <Link href={`/c/${code}/demo/${day}`} className={styles.secondary} onClick={() => demoMarkOpened(code, day)}>
+      <button type="button" className={styles.secondary} onClick={preview} disabled={saving || uploading}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-        Vista previa (demo)
-      </Link>
+        {saving ? "Guardando…" : "Guardar y ver vista previa"}
+      </button>
     </main>
   );
 }

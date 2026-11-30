@@ -183,7 +183,7 @@
 }
 
 .create {
-  margin-top: auto;
+  margin-top: 6px;
   padding-top: 8px;
   text-align: center;
   font-weight: 600;
@@ -193,7 +193,7 @@
 }
 
 .header{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 16px) 20px 0}
-.logo{font-family:var(--display);font-weight:700;font-size:34px;line-height:40px;color:var(--cream)}
+.logo{text-decoration:none;color:inherit;font-family:var(--display);font-weight:700;font-size:34px;line-height:40px;color:var(--cream)}
 .account{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:var(--cream);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 
 .legal{margin:14px 0 0;text-align:center;font-size:13px;color:rgba(255,241,227,.7)}
@@ -207,3 +207,8 @@
 .header{padding-left:max(20px,calc((100% - 1100px)/2));padding-right:max(20px,calc((100% - 1100px)/2))}
 .title{font-size:46px}
 }
+
+/* El control de deslizar aparece cuando la persona empieza a escribir su código; lo de abajo sube y baja con él. */
+.slide{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-rows .3s ease,opacity .25s ease,visibility 0s linear .3s}
+.slideIn{min-height:0;overflow:hidden}
+.slideOn{grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition:grid-template-rows .3s ease,opacity .3s ease .05s,visibility 0s}

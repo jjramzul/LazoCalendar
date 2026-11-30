@@ -41,7 +41,7 @@ export default function Home() {
     <main className={styles.page}>
       <div className={styles.glow} aria-hidden="true" />
       <header className={styles.header}>
-        <span className={styles.logo}>Lazo</span>
+        <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
         <Link href="/perfil" className={styles.account} aria-label="Tu cuenta">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6.2 9.6C6.2 5.8 8.6 3 12 3c2.2 0 3.9.9 5 2.5" />
@@ -90,10 +90,14 @@ export default function Home() {
           {error}
         </p>
 
-        <SlideToAct label="Desliza para abrir" onComplete={onComplete} />
+        <div className={`${styles.slide} ${code.length > 0 ? styles.slideOn : ""}`} aria-hidden={code.length === 0}>
+          <div className={styles.slideIn}>
+            <SlideToAct label="Desliza para abrir" onComplete={onComplete} />
+          </div>
+        </div>
 
         <Link href="/crear" className={styles.create}>
-          Crear un calendario de regalos
+          Crea tu propio calendario de regalos
         </Link>
         <p className={styles.legal}>
           <Link href="/terminos">Términos</Link> · <Link href="/privacidad">Privacidad</Link>

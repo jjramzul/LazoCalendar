@@ -17,6 +17,12 @@ const IMG: Record<Kind, [string, number]> = {
   reclamar: ["gift_red", 56],
 };
 
+/** Variedad visual para los regalos aún cerrados: se reparten por posición (no revelan el tipo de regalo). */
+const PICS: [string, number][] = [
+  ["gift_red", 56], ["ball", 58], ["cane", 66], ["gift_cream", 56], ["star", 52], ["tree", 66], ["gift_green", 56],
+  ["star", 52], ["gift_red", 56], ["cane", 66], ["ball", 58], ["gift_green", 56], ["tree", 66], ["gift_cream", 56],
+];
+
 function Countdown({ target, offset, onZero }: { target: string | null; offset: number; onZero: () => void }) {
   const [now, setNow] = useState<number | null>(null);
   const fired = useRef(false);
@@ -72,7 +78,7 @@ function Message({ title, text, href = "/", cta = "Volver al inicio" }: { title:
   return (
     <main className={styles.page} data-bg="calendar">
       <div className={styles.top}>
-        <span className={styles.logo}>Lazo</span>
+        <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
       </div>
       <h1 className={styles.h1}>{title}</h1>
       <p className={styles.meta}>{text}</p>
@@ -133,7 +139,7 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
   return (
     <main className={styles.page} data-bg="calendar">
       <div className={styles.top}>
-        <span className={styles.logo}>Lazo</span>
+        <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
         <span className={styles.tagWrap}>
           <span className={styles.tag} aria-label={`De ${cal.from_name} para ti`}>
             <i className={styles.hole} aria-hidden="true" />
@@ -172,7 +178,10 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
         <Link href={demo ? `/c/${code}/editar` : "/"} className={styles.corner} aria-label={demo ? "Salir del demo" : "Volver al inicio"}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10" /></svg>
         </Link>
-        {demo ? <span /> : <button type="button" className={styles.corner} onClick={() => setEditing(true)} aria-label="Editar este calendario">
+        <Link href="/crear" className={styles.cornerCta}>Crea tu propio calendario de regalos</Link>
+        {demo ? <Link href={`/c/${code}/editar`} className={styles.corner} aria-label="Volver a editar este calendario">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+        </Link> : <button type="button" className={styles.corner} onClick={() => setEditing(true)} aria-label="Editar este calendario">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
         </button>}
       </div>
@@ -219,11 +228,12 @@ function Tile({ d, base, isToday, demo }: { d: Day; base: string; isToday: boole
       </>
     );
   } else if (!locked) {
+    const [pic, ph] = PICS[(n - 1) % PICS.length];
     content = (
       <>
         <span className={styles.num}>{n}</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.openImg} src="/3d/gift_red.png" alt="" style={{ height: 56 }} />
+        <img className={styles.openImg} src={`/3d/${pic}.png`} alt="" style={{ height: ph, transform: `rotate(${n % 2 ? 7 : -6}deg)` }} />
       </>
     );
   } else {
