@@ -2,7 +2,7 @@
 // y entrega el cupo una sola vez. Siempre responde 200 salvo firma inválida.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const env = (k: string) => Deno.env.get(k) ?? "";
+const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const PUB = env("WOMPI_PUBLIC_KEY");
 const IS_TEST = PUB.startsWith("pub_test_");
 const BASE = IS_TEST ? "https://sandbox.wompi.co/v1" : "https://production.wompi.co/v1";

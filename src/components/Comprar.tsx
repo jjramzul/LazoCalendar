@@ -138,7 +138,8 @@ function Checkout() {
     const r = await wompiPay(quote, tk.id, holder.trim());
     if (!r.purchase_id) {
       setBusy(false);
-      if (r.error === "quote_expired") { await refreshQuote(); return setErr(payError("quote_expired")); }
+      await refreshQuote(); // Wompi solo deja usar cada token de aceptación una vez
+      if (r.error === "quote_expired") return setErr(payError("quote_expired"));
       return setErr(r.error ?? "No se pudo completar el pago.");
     }
     setPurchaseId(r.purchase_id);

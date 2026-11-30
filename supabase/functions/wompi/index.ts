@@ -10,7 +10,7 @@ const CORS = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const env = (k: string) => Deno.env.get(k) ?? "";
+const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const PUB = env("WOMPI_PUBLIC_KEY");
 const PRV = env("WOMPI_PRIVATE_KEY");
 const INTEGRITY = env("WOMPI_INTEGRITY_SECRET");
@@ -216,7 +216,8 @@ Deno.serve(async (req) => {
       });
       const tj = await r.json().catch(() => ({}));
       if (!r.ok || !tj?.data?.id) {
-        const msg = JSON.stringify(tj?.error ?? tj).slice(0, 400);
+        const pre = INTEGRITY.split("_").slice(0, 2).join("_"); // prefijo público del secreto, para diagnosticar
+        const msg = JSON.stringify(tj?.error ?? tj).slice(0, 380) + ` [integrity:${pre}]`;
         await admin.from("purchases").update({ status: "error", status_message: msg }).eq("id", id);
         return json({ error: /acceptance/i.test(msg) ? "quote_expired" : "gateway", message: msg });
       }
