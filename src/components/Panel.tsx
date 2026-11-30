@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminChangePassword, adminGet, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
+  adminChangePassword, adminGet, adminRename, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
   type Admin, type AdminGift,
 } from "@/lib/api";
 import styles from "./Panel.module.css";
@@ -59,6 +59,9 @@ export default function Panel({ code }: { code: string }) {
   const [newPw, setNewPw] = useState("");
   const [newPw2, setNewPw2] = useState("");
   const [pwMsg, setPwMsg] = useState("");
+  const [editTitle, setEditTitle] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [titleMsg, setTitleMsg] = useState("");
 
   const load = useCallback(async () => {
     const pw = getSavedPw(code);
@@ -133,6 +136,18 @@ export default function Panel({ code }: { code: string }) {
     setNewPw2("");
   }
 
+  async function saveTitle(e: React.FormEvent) {
+    e.preventDefault();
+    const t = draft.trim();
+    if (!a) return;
+    if (!t) return setTitleMsg("El título no puede estar vacío.");
+    const err = await adminRename(code, getSavedPw(code), a, t);
+    if (err) return setTitleMsg(ERROR_TEXT[err]);
+    setA({ ...a, title: t });
+    setEditTitle(false);
+    setTitleMsg("");
+  }
+
   const chip = (g: AdminGift): [string, string] => {
     const unlocked = new Date(g.unlock_at).getTime() <= now;
     if (g.opened_at) return ["Abierto", styles.chipOpen];
@@ -150,7 +165,29 @@ export default function Panel({ code }: { code: string }) {
         </span>
       </div>
 
-      <h1 className={styles.h1}>Tu calendario</h1>
+      {editTitle ? (
+        <form className={styles.pwForm} onSubmit={saveTitle} style={{ marginTop: 18 }}>
+          <input
+            className={styles.titleInput}
+            value={draft}
+            maxLength={60}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Título del calendario"
+            aria-label="Título del calendario"
+            autoFocus
+          />
+          <div className={styles.titleBtns}>
+            <button type="submit" className={styles.save} disabled={!draft.trim()}>Guardar título</button>
+            <button type="button" className={styles.ghost} onClick={() => { setEditTitle(false); setTitleMsg(""); }}>Cancelar</button>
+          </div>
+          {titleMsg && <p role="status" className={styles.note}>{titleMsg}</p>}
+        </form>
+      ) : (
+        <>
+          <h1 className={styles.h1}>{a.title || "Tu calendario"}</h1>
+          <button type="button" className={styles.renameBtn} onClick={() => { setDraft(a.title); setEditTitle(true); }}>Editar título</button>
+        </>
+      )}
       <p className={styles.sub}>{typeLabel} · {dayLabel(first, a.timezone)} al {dayLabel(last, a.timezone)} · {tzName}</p>
 
       <section className={styles.share}>

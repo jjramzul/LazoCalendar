@@ -119,6 +119,9 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
       <Link href={full ? "/comprar" : "/crear"} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
         {full ? "Añadir otro calendario" : "Crear calendario"}
       </Link>
+      {!full && (
+        <Link href="/comprar" className={crear.secondary}>Comprar otro calendario</Link>
+      )}
 
       <AccountFooter email={email} onChanged={reload} canClaim={!full} />
       <p className={crear.hint} style={{ textAlign: "center", marginTop: 20 }}>

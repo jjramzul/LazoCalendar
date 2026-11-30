@@ -166,6 +166,19 @@ export async function adminChangePassword(code: string, oldPw: string, newPw: st
   }
 }
 
+export async function adminRename(code: string, password: string, a: Admin, title: string): Promise<AdminError | null> {
+  try {
+    const { data, error } = await supabase.rpc("update_calendar", {
+      p_code: cleanCode(code), p_password: password, p_title: title,
+      p_from_name: a.from_name, p_to_name: a.to_name, p_start_date: null,
+    });
+    if (error) return "network";
+    return (data?.error as AdminError) ?? null;
+  } catch {
+    return "network";
+  }
+}
+
 export const pwKey = (code: string) => `lazo:pw:${cleanCode(code)}`;
 export function getSavedPw(code: string): string {
   try {
@@ -303,7 +316,7 @@ export function parseWords(raw: string): { words: string[]; dropped: string[] } 
   return { words: words.slice(0, 12), dropped: dropped.concat(words.slice(12)) };
 }
 
-export type Quote = { price: number; percent: number; final: number; coupon?: string | null };
+export type Quote = { price: number; percent: number; final: number; coupon?: string | null; currency?: string };
 
 const BUY_ERRORS: Record<string, string> = {
   invalid_coupon: "Ese cupón no es válido o ya no está disponible.",
@@ -334,8 +347,88 @@ export async function buyCalendar(coupon: string): Promise<{ ok?: true; paid?: n
   }
 }
 
-export function money(n: number): string {
-  return n === 0 ? "Gratis" : `$${n.toLocaleString("es-CO")} COP`;
+// ---------- Cobro con tarjeta (Wompi) ----------
+export type WompiQuote = Quote & {
+  cop: number; rate: number; test?: boolean; quote_token?: string; public_key?: string; base?: string;
+  wompi?: { acceptance_token: string; terms_url: string; accept_personal_auth: string; privacy_url: string };
+};
+export type CardInput = { number: string; cvc: string; exp_month: string; exp_year: string; card_holder: string };
+export type PayStatus = { status: string; message?: string | null; challenge_html?: string | null };
+
+const PAY_ERRORS: Record<string, string> = {
+  not_configured: "Los pagos aún no están habilitados.",
+  quote_expired: "El precio venció. Lo actualicé: revisa el total e inténtalo otra vez.",
+  too_many: "Demasiados intentos. Espera unos minutos.",
+  fx: "No pude calcular el precio en pesos. Inténtalo en un momento.",
+  gateway: "No pude procesar el pago. Revisa los datos e inténtalo otra vez.",
+  auth_required: "Tu sesión venció. Entra de nuevo.",
+};
+export const payError = (code: string | undefined) => (code && PAY_ERRORS[code]) || BUY_ERRORS[code ?? ""] || "No se pudo completar el pago.";
+
+async function wompiCall<T>(body: Record<string, unknown>): Promise<{ data?: T; error?: string }> {
+  try {
+    const { data, error } = await supabase.functions.invoke("wompi", { body });
+    if (error || !data) return { error: "network" };
+    if (data.error) return { error: data.error as string };
+    return { data: data as T };
+  } catch {
+    return { error: "network" };
+  }
+}
+
+export async function wompiQuote(coupon: string): Promise<{ quote?: WompiQuote; error?: string }> {
+  const r = await wompiCall<WompiQuote>({ action: "quote", coupon: coupon.trim() });
+  if (r.data) return { quote: r.data };
+  return { error: r.error === "network" ? "No pude conectarme. Revisa tu conexión." : payError(r.error) };
+}
+
+/** La tarjeta va directo del navegador a Wompi (clave pública); a nuestro servidor solo llega el token. */
+export async function tokenizeCard(base: string, publicKey: string, c: CardInput): Promise<{ id?: string; error?: string }> {
+  try {
+    const r = await fetch(`${base}/tokens/cards`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${publicKey}` },
+      body: JSON.stringify(c),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok && j?.data?.id) return { id: j.data.id as string };
+    return { error: "Revisa los datos de la tarjeta." };
+  } catch {
+    return { error: "No pude conectarme. Revisa tu conexión." };
+  }
+}
+
+export async function wompiPay(q: WompiQuote, cardToken: string, holder: string): Promise<{ purchase_id?: string; error?: string }> {
+  const r = await wompiCall<{ purchase_id: string }>({
+    action: "pay",
+    quote_token: q.quote_token,
+    card_token: cardToken,
+    card_holder: holder,
+    acceptance_token: q.wompi?.acceptance_token,
+    accept_personal_auth: q.wompi?.accept_personal_auth,
+    browser_info: {
+      color_depth: String(window.screen.colorDepth),
+      screen_height: String(window.screen.height),
+      screen_width: String(window.screen.width),
+      language: navigator.language,
+      user_agent: navigator.userAgent,
+      tz: String(new Date().getTimezoneOffset()),
+    },
+  });
+  if (r.data) return { purchase_id: r.data.purchase_id };
+  return { error: r.error === "network" ? "No pude conectarme. Revisa tu conexión." : r.error === "quote_expired" ? "quote_expired" : payError(r.error) };
+}
+
+export async function wompiStatus(purchaseId: string): Promise<PayStatus> {
+  const r = await wompiCall<PayStatus>({ action: "status", purchase_id: purchaseId });
+  return r.data ?? { status: "PENDING" };
+}
+
+export const copMoney = (n: number) => `$${n.toLocaleString("es-CO")} COP`;
+
+// Los precios viajan en centavos de dólar (699 = US$6.99).
+export function money(cents: number): string {
+  return cents === 0 ? "Gratis" : `US$${(cents / 100).toFixed(2)}`;
 }
 
 // ---------- Demo (vista del creador: todo desbloqueado, no guarda nada) ----------
