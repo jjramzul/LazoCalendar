@@ -134,7 +134,7 @@ function Checkout() {
     if (!brandOf(digits) || digits.length < 13 || !luhn(digits)) return setErr("Revisa el número de tarjeta. Aceptamos Visa, Mastercard y American Express.");
     if (m.length !== 4 || mm < 1 || mm > 12 || yy < now.getFullYear() || (yy === now.getFullYear() && mm < now.getMonth() + 1)) return setErr("Revisa la fecha de vencimiento (MM/AA).");
     if (cvc.length < 3) return setErr("Revisa el código de seguridad.");
-    if (holder.trim().length < 3) return setErr("Escribe el nombre como aparece en la tarjeta.");
+    if (holder.trim().length < 5) return setErr("Escribe el nombre completo como aparece en la tarjeta (mínimo 5 letras).");
     if (!okTerms || !okData) return setErr("Acepta los términos y la autorización de datos de Wompi para continuar.");
     if (!quote.public_key || !quote.base || !quote.quote_token) return setErr("No pude preparar el pago. Recarga la página.");
 
