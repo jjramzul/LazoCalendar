@@ -3,6 +3,9 @@
 .page::before{content:"";position:fixed;inset:0;z-index:-1;background:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;height:44px}
 .round{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.head{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:2px}
+.head .round{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.head .h1{margin:0;text-align:center;padding:0 56px;min-width:0}
 .pill{height:40px;padding:0 18px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;font-size:15px;font-weight:700}
 .h1{margin:16px 0 0;font-family:var(--display);font-weight:700;font-size:48px;line-height:.95}
 .lead{margin:10px 0 0;font-size:16px;line-height:1.35}

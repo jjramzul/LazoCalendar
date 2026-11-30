@@ -130,14 +130,12 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
 
   return (
     <main className={styles.page} data-bg="dark">
-      <div className={styles.top}>
+      <div className={styles.head}>
         <Link href="/" className={styles.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={styles.pill}>Nuevo calendario</span>
-        <span style={{ width: 44 }} />
+        <h1 className={styles.h1}>Crea tu calendario</h1>
       </div>
-      <h1 className={styles.h1}>Crea tu calendario</h1>
 
       <form onSubmit={submit} noValidate>
         <div className={styles.label}>¿Qué tipo?</div>

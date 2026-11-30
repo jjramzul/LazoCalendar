@@ -8,6 +8,17 @@ import PwField from "./PwField";
 import styles from "./Crear.module.css";
 
 /** Destino del enlace del correo "restablecer contraseña": Supabase abre una sesión de recuperación y aquí se elige la nueva. */
+function Head({ children, ...rest }: { children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={styles.head} {...rest}>
+      <Link href="/" className={styles.round} aria-label="Volver al inicio">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </Link>
+      <h1 className={styles.h1}>{children}</h1>
+    </div>
+  );
+}
+
 export default function Recuperar() {
   const router = useRouter();
   const [state, setState] = useState<"wait" | "ready" | "invalid" | "done">("wait");
@@ -52,19 +63,12 @@ export default function Recuperar() {
 
   return (
     <main className={styles.page} data-bg="dark">
-      <div className={styles.top}>
-        <Link href="/" className={styles.round} aria-label="Volver al inicio">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        </Link>
-        <span className={styles.pill}>Tu cuenta</span>
-        <span style={{ width: 44 }} />
-      </div>
 
-      {state === "wait" && <h1 className={styles.h1} aria-busy="true">Un momento…</h1>}
+      {state === "wait" && <Head aria-busy="true">Un momento…</Head>}
 
       {state === "invalid" && (
         <>
-          <h1 className={styles.h1}>Enlace vencido</h1>
+          <Head>Enlace vencido</Head>
           <p className={styles.lead}>Este enlace ya no sirve (caducan a la hora o se usan una sola vez). Pide uno nuevo desde “¿Olvidaste tu contraseña?”.</p>
           <Link href="/perfil" className={styles.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 20 }}>Ir a entrar</Link>
         </>
@@ -72,7 +76,7 @@ export default function Recuperar() {
 
       {state === "ready" && (
         <>
-          <h1 className={styles.h1}>Nueva contraseña</h1>
+          <Head>Nueva contraseña</Head>
           <p className={styles.lead}>Elige la contraseña con la que vas a entrar a tu cuenta.</p>
           <form onSubmit={save} noValidate>
             <label className={styles.label} htmlFor="np">Contraseña nueva</label>
@@ -87,7 +91,7 @@ export default function Recuperar() {
 
       {state === "done" && (
         <>
-          <h1 className={styles.h1}>¡Listo!</h1>
+          <Head>¡Listo!</Head>
           <p className={styles.lead} role="status">Tu contraseña quedó actualizada. Te llevamos a tu perfil…</p>
         </>
       )}

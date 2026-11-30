@@ -63,12 +63,11 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
 
   return (
     <main className={crear.page} data-bg="dark">
-      <div className={crear.top}>
+      <div className={crear.head}>
         <Link href="/" className={crear.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={crear.pill}>Mi perfil</span>
-        <span style={{ width: 44 }} />
+        <h1 className={crear.h1}>Mi perfil</h1>
       </div>
 
       <section className={styles.card}>

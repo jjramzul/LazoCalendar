@@ -98,14 +98,12 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
   if (step === "code") {
     return (
       <main className={styles.page} data-bg="dark">
-        <div className={styles.top}>
+        <div className={styles.head}>
           <button type="button" className={styles.round} aria-label="Cambiar correo" onClick={() => { setStep("form"); setErr(""); setInfo(""); }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
-          <span className={styles.pill}>Verifica tu correo</span>
-          <span style={{ width: 44 }} />
+          <h1 className={styles.h1}>Revisa tu correo</h1>
         </div>
-        <h1 className={styles.h1}>Revisa tu correo</h1>
         <p className={styles.lead}>Te enviamos un código a <b>{email.trim()}</b>. Escríbelo aquí para activar tu cuenta. Si no lo ves, mira en spam.</p>
         <form onSubmit={verify} noValidate>
           <input className={`${styles.input} ${styles.otp}`} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 8)); setErr(""); }} inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" aria-label="Código de verificación" />
@@ -122,14 +120,12 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
 
   return (
     <main className={styles.page} data-bg="dark">
-      <div className={styles.top}>
+      <div className={styles.head}>
         <Link href="/" className={styles.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={styles.pill}>Tu cuenta</span>
-        <span style={{ width: 44 }} />
+        <h1 className={styles.h1}>{title ?? (mode === "in" ? "Entra para crear" : "Crea tu cuenta")}</h1>
       </div>
-      <h1 className={styles.h1}>{title ?? (mode === "in" ? "Entra para crear" : "Crea tu cuenta")}</h1>
       <p className={styles.lead}>Solo quien crea el calendario necesita cuenta. Quien lo recibe entra con su código o su link, sin registrarse.</p>
 
       <div className={styles.seg} role="tablist" aria-label="Modo">
@@ -222,14 +218,12 @@ export function AccountFooter({ email, onChanged, canClaim = true }: { email: st
 export function LimitScreen({ list, max, email, onChanged }: { list: MyCalendar[]; max: number; email: string; onChanged: () => void }) {
   return (
     <main className={styles.page} data-bg="dark">
-      <div className={styles.top}>
+      <div className={styles.head}>
         <Link href="/" className={styles.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={styles.pill}>Tu cuenta</span>
-        <span style={{ width: 44 }} />
+        <h1 className={styles.h1}>Ya usaste tus cupos</h1>
       </div>
-      <h1 className={styles.h1}>Ya usaste tus cupos</h1>
       <p className={styles.lead}>Tu cuenta tiene {max} {max === 1 ? "cupo" : "cupos"} de calendario y ya los usaste. Puedes añadir otro cuando quieras.</p>
       {list.map((c) => (
         <div key={c.gift_code} className={styles.codeCard}>
