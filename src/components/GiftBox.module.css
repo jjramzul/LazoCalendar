@@ -1,0 +1,38 @@
+.scene{--p:0;position:relative;width:230px;height:256px;flex:none}
+.scene::after{content:"";position:absolute;left:12%;right:8%;bottom:-6px;height:26px;border-radius:50%;background:rgba(0,0,0,.4);filter:blur(12px);z-index:-1}
+.float{position:absolute;left:0;top:0;width:230px;height:256px;animation:giftFloat 4.4s ease-in-out infinite}
+.shake{position:absolute;left:0;top:0;width:230px;height:256px;transform-origin:50% 85%;animation:shake .14s linear infinite;filter:drop-shadow(0 0 calc(var(--p) * 18px) rgba(255,214,110,.9))}
+.lid{position:absolute;left:0;top:0;width:230px;height:256px}
+.layer{position:absolute;left:0;top:0;width:230px;height:256px;max-width:none;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+@keyframes giftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+/* El meneo crece con el deslizamiento: p=0 quieto, p=1 muy fuerte */
+@keyframes shake{
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  20%{transform:translate(calc(var(--p) * -6px),calc(var(--p) * 2px)) rotate(calc(var(--p) * -5deg))}
+  40%{transform:translate(calc(var(--p) * 5px),calc(var(--p) * -2px)) rotate(calc(var(--p) * 4deg))}
+  60%{transform:translate(calc(var(--p) * -5px),0) rotate(calc(var(--p) * -4deg))}
+  80%{transform:translate(calc(var(--p) * 6px),calc(var(--p) * 1px)) rotate(calc(var(--p) * 5deg))}
+}
+
+/* La imagen se parte en tapa (arriba) y caja (abajo) por la línea de la tapa */
+.lidClip{clip-path:polygon(0 0,100% 0,100% 49.6%,0 44%)}
+.boxClip{clip-path:polygon(0 43.2%,100% 48.8%,100% 100%,0 100%)}
+
+/* Interior iluminado de la caja, visible al subir la tapa */
+.cut{position:absolute;left:8%;right:6%;top:41%;height:13%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#fff8d6,#ffd76b 60%,#f0a030);box-shadow:0 0 26px 8px rgba(255,214,110,.8);opacity:0}
+
+.beam{position:absolute;left:50%;top:44%;width:120px;height:300px;margin-left:-60px;margin-top:-296px;background:linear-gradient(0deg,rgba(255,240,180,.95),rgba(255,214,120,.45) 45%,transparent);clip-path:polygon(24% 100%,76% 100%,100% 0,0 0);opacity:0;pointer-events:none;transform-origin:50% 100%}
+
+/* Al abrir: meneo fuerte y rápido, luego la tapa sube */
+.opening .shake{animation-duration:.09s}
+.opening .lid{animation:lidUp .75s .35s cubic-bezier(.3,.1,.2,1) forwards}
+.opening .cut{animation:cutOn .5s .35s ease-out forwards}
+.opening .beam{animation:beamOn .75s .43s ease-out forwards}
+@keyframes lidUp{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(-150px) rotate(-9deg)}
+}
+@keyframes cutOn{to{opacity:1}}
+@keyframes beamOn{from{opacity:0;transform:scaleY(.3)}to{opacity:1;transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}

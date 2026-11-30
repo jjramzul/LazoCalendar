@@ -120,7 +120,7 @@ export type Admin = {
   gifts: AdminGift[];
   activity: Activity[];
 };
-export type AdminError = "bad_password" | "locked" | "not_found" | "too_big" | "too_short" | "network";
+export type AdminError = "bad_password" | "locked" | "not_found" | "too_big" | "too_many_files" | "bad_media" | "too_short" | "network";
 
 export async function adminGet(code: string, password: string): Promise<{ data?: Admin; error?: AdminError }> {
   try {
@@ -203,6 +203,8 @@ export const ERROR_TEXT: Record<AdminError, string> = {
   locked: "Demasiados intentos. Espera 15 minutos e inténtalo de nuevo.",
   not_found: "No encontré ese calendario.",
   too_big: "El contenido es demasiado grande.",
+  too_many_files: "Máximo 6 archivos por regalo.",
+  bad_media: "Algún archivo no es válido. Quítalo y vuelve a subirlo.",
   too_short: "La contraseña debe tener al menos 6 caracteres.",
   network: "No pude conectarme. Revisa tu conexión.",
 };

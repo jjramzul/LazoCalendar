@@ -107,10 +107,10 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     if (!files || files.length === 0) return;
     setUploading(true);
     setMsg(null);
-    const list = Array.from(files).slice(0, multi ? 12 - media.length : 1);
+    const list = Array.from(files).slice(0, multi ? Math.max(0, 6 - media.length) : 1);
     const added: string[] = [];
     for (const f of list) {
-      const r = await uploadMedia(f);
+      const r = await uploadMedia(code, getSavedPw(code), f);
       if (r.error) {
         setMsg({ ok: false, text: r.error });
         break;

@@ -14,7 +14,7 @@ export default function PwField({ id, value, onChange, placeholder }: { id: stri
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className={styles.pw}>
-      <input id={id} ref={ref} type="text" className={show ? undefined : styles.masked} value={value} placeholder={placeholder}
+      <input id={id} ref={ref} type={show ? "text" : "password"} value={value} placeholder={placeholder}
         autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" onChange={(e) => onChange(e.target.value)} />
       <button type="button" className={styles.eye} aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
         onPointerDown={(e) => e.preventDefault()} onClick={() => { setShow((s) => !s); ref.current?.focus(); }}><Eye show={show} /></button>

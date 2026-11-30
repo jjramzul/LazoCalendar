@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SlideToAct from "./SlideToAct";
+import GiftBox from "./GiftBox";
 import {
   addReaction, dayLabel, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
   type Admin, type Calendar, type Gift, type Kind,
@@ -54,6 +55,9 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [sel, setSel] = useState("heart");
   const [msg, setMsg] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [flash, setFlash] = useState<"off" | "in" | "out">("off");
+  const spinRef = useRef<HTMLDivElement>(null);
   const [sent, setSent] = useState<"idle" | "sending" | "done" | "error">("idle");
 
   const load = useCallback(async () => {
@@ -111,35 +115,58 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         <Top base={base} day={day} total={cal.gift_count} demo={demo} />
         <div className={styles.center}>
           <span className={styles.pill}>Regalo cerrado</span>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.bigGift} src="/3d/gift_red.png" alt="" />
+          <GiftBox boxRef={spinRef} opening={opening} />
           <h1 className={styles.h1}>¿Listo para abrirlo?</h1>
           <p className={styles.sub}>{dayLabel(gift.unlock_at, cal.timezone)} · De {cal.from_name} para ti</p>
         </div>
         <div className={styles.slide}>
           <SlideToAct
             label="Desliza para abrir"
+            onProgress={(p, animate) => {
+              const el = spinRef.current;
+              if (!el) return;
+              el.style.setProperty("--p", String(p));
+            }}
             onComplete={async () => {
+              const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+              setOpening(true);
+              const t0 = Date.now();
+              let apply: (() => void) | null = null;
               try {
                 if (demo) {
                   const ag = admin?.gifts.find((x) => x.position === day);
-                  if (!admin || !ag) return false;
-                  demoMarkOpened(code, day);
-                  setGift(demoOpenedGift(ag));
-                  setCal(demoCalendar(admin, code));
-                  return;
+                  if (!admin || !ag) throw new Error("no");
+                  const a = admin;
+                  apply = () => {
+                    demoMarkOpened(code, day);
+                    setGift(demoOpenedGift(ag));
+                    setCal(demoCalendar(a, code));
+                  };
+                } else {
+                  const g = await openGift(code, day);
+                  if (!g || g.status !== "opened") throw new Error("no");
+                  apply = () => {
+                    setGift(g);
+                    // refresca el calendario por detrás (contador y abiertos)
+                    void getCalendar(code).then((c) => c && setCal(c));
+                  };
                 }
-                const g = await openGift(code, day);
-                if (!g || g.status !== "opened") return false;
-                setGift(g);
-                // refresca el calendario por detrás (contador y abiertos)
-                void getCalendar(code).then((c) => c && setCal(c));
               } catch {
+                setOpening(false);
                 return false;
               }
+              // sacudida y tapa que sube (0–1100 ms) → destello → se muestra el regalo
+              await wait(Math.max(1100 - (Date.now() - t0), 0));
+              setFlash("in");
+              await wait(380);
+              apply?.();
+              setOpening(false);
+              setFlash("out");
+              setTimeout(() => setFlash("off"), 800);
             }}
           />
         </div>
+        {flash === "in" && <div className={`${styles.flash} ${styles.flashIn}`} aria-hidden="true" />}
       </main>
     );
   }
@@ -173,6 +200,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
 
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
+      {flash === "out" && <div className={`${styles.flash} ${styles.flashOut}`} aria-hidden="true" />}
       <Top base={base} day={day} total={cal.gift_count} demo={demo} />
       {gift.kind === "reclamar" ? (
         <div className={styles.coupon}>

@@ -16,13 +16,15 @@ type Props = {
   onComplete: () => boolean | void | Promise<boolean | void>;
   /** Color del icono sobre la perilla crema. */
   ink?: string;
+  /** Progreso 0..1 del deslizamiento (se llama en cada movimiento, sin re-render). */
+  onProgress?: (p: number, animate: boolean) => void;
 };
 
 /**
  * Deslizador: mueve el DOM directamente en cada pointermove (sin re-render),
  * así sigue al dedo sin retraso. Soporta touch, mouse y teclado.
  */
-export default function SlideToAct({ label, onComplete, ink = "#7a1a12" }: Props) {
+export default function SlideToAct({ label, onComplete, ink = "#7a1a12", onProgress }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ id: number; px: number; x0: number; t: number; v: number } | null>(null);
@@ -40,7 +42,9 @@ export default function SlideToAct({ label, onComplete, ink = "#7a1a12" }: Props
     k.style.transition = animate ? "transform .35s cubic-bezier(.2,.8,.2,1)" : "none";
     k.style.transform = `translate3d(${x}px,0,0)`;
     t.style.setProperty("--x", `${x}px`);
-    t.style.setProperty("--p", String(Math.min(x / maxX(), 1)));
+    const pr = Math.min(x / maxX(), 1);
+    t.style.setProperty("--p", String(pr));
+    onProgress?.(pr, animate);
   }
 
   // Al montar, al volver a mostrarse la pantalla (Next conserva el estado al navegar atrás)
