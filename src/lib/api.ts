@@ -392,7 +392,9 @@ export async function tokenizeCard(base: string, publicKey: string, c: CardInput
     });
     const j = await r.json().catch(() => null);
     if (r.ok && j?.data?.id) return { id: j.data.id as string };
-    return { error: "Revisa los datos de la tarjeta." };
+    const msgs = j?.error?.messages as Record<string, string[]> | string[] | undefined;
+    const reason = Array.isArray(msgs) ? msgs.join(" ") : msgs ? Object.entries(msgs).map(([k, v]) => `${k}: ${(v ?? []).join(", ")}`).join(" · ") : "";
+    return { error: `Revisa los datos de la tarjeta.${reason ? ` (${reason})` : ` (código ${r.status})`}` };
   } catch {
     return { error: "No pude conectarme. Revisa tu conexión." };
   }
