@@ -12,6 +12,7 @@ import { mediaUrl, safeLink } from "@/lib/supabase";
 import Quiz from "./Quiz";
 import WordSearch from "./WordSearch";
 import Confetti from "./Confetti";
+import RetoReply from "./RetoReply";
 import styles from "./GiftView.module.css";
 
 const REACTIONS = [
@@ -346,6 +347,20 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
       )}
       {gift.kind === "reto" && gift.content.game === "sopa" && words.length > 0 && (
         <section className={styles.glass}><WordSearch key={`s${day}`} words={words} storageKey={`lazo:sopa:${code}:${day}`} /></section>
+      )}
+
+      {gift.kind === "reto" && gift.content.game !== "sopa" && (
+        <section className={styles.glass}>
+          <RetoReply
+            key={`r${day}`}
+            code={code}
+            day={day}
+            mode={gift.content.reply === "media" ? "media" : "texto"}
+            fromName={cal.from_name}
+            demo={demo}
+            previous={gift.reactions}
+          />
+        </section>
       )}
 
       {bursts.length > 0 && (

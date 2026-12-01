@@ -7,6 +7,7 @@ import {
   adminChangePassword, adminGet, adminRename, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
   type Admin, type AdminGift,
 } from "@/lib/api";
+import { storageUrl } from "@/lib/supabase";
 import styles from "./Panel.module.css";
 
 export const isFilled = (g: AdminGift) => {
@@ -15,7 +16,7 @@ export const isFilled = (g: AdminGift) => {
   return g.body.trim().length > 0;
 };
 
-const REACT_LABEL: Record<string, string> = { heart: "Me encantó", smile: "Me hizo reír", spark: "Qué lindo", drop: "Me emocionó", msg: "Te escribió" };
+const REACT_LABEL: Record<string, string> = { heart: "Me encantó", smile: "Me hizo reír", spark: "Qué lindo", drop: "Me emocionó", msg: "Te escribió", reply: "Respondió" };
 const REACT_ICON: Record<string, string> = {
   heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
   smile: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01",
@@ -255,16 +256,21 @@ export default function Panel({ code }: { code: string }) {
           <div key={i} className={styles.act}>
             <div className={styles.actIcon} style={{ background: x.type === "reaction" ? "#CF3520" : "#14A352" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d={x.type === "reaction" ? x.icon === "msg" ? "M4 5h16v11H9l-5 4z" : REACT_ICON[x.icon] ?? REACT_ICON.heart : "M4 10h16v10H4zM3 7h18v3H3zM12 7v13"} />
+                <path d={x.type === "reaction" ? x.icon === "reply" ? "M5 21V4M5 4h11l-2 4 2 4H5" : x.icon === "msg" ? "M4 5h16v11H9l-5 4z" : REACT_ICON[x.icon] ?? REACT_ICON.heart : "M4 10h16v10H4zM3 7h18v3H3zM12 7v13"} />
               </svg>
             </div>
             <div style={{ minWidth: 0 }}>
               <div className={styles.actT}>
-                {x.type === "open" ? "Abrió" : "Reaccionó en"} el día {x.position} · {timeAgo(x.at, now)}
+                {x.type === "open" ? "Abrió" : x.icon === "reply" ? "Respondió al reto del" : "Reaccionó en"} {x.type === "reaction" && x.icon === "reply" ? "día" : "el día"} {x.position} · {timeAgo(x.at, now)}
               </div>
               {x.type === "reaction" && (
                 <div className={styles.actS}>
-                  {x.icon === "msg" ? <>Te escribió: “{x.message}”</> : <>“{REACT_LABEL[x.icon] ?? x.icon}”{x.message ? <> y escribió: “{x.message}”</> : null}</>}
+                  {x.icon === "reply" ? (
+                    <>
+                      {x.message ? <>“{x.message}” </> : null}
+                      {x.media ? <a href={storageUrl(x.media)} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>{/\.(mp4|mov|webm)$/i.test(x.media) ? "Ver su video" : "Ver su foto"}</a> : null}
+                    </>
+                  ) : x.icon === "msg" ? <>Te escribió: “{x.message}”</> : <>“{REACT_LABEL[x.icon] ?? x.icon}”{x.message ? <> y escribió: “{x.message}”</> : null}</>}
                 </div>
               )}
             </div>

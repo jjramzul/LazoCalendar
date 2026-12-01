@@ -14,6 +14,12 @@ export function mediaUrl(p: string) {
   return `${URL}/storage/v1/object/public/gifts/${p}`;
 }
 
+/** URL pública de un archivo de respuesta; la ruta ya incluye el bucket (ej. "replies/abc.mp4"). */
+export function storageUrl(p: string) {
+  if (/^https?:\/\//i.test(p)) return p;
+  return `${URL}/storage/v1/object/public/${p}`;
+}
+
 /** Solo permite enlaces http(s) (evita javascript: y similares). */
 export function safeLink(u: unknown): string | null {
   if (typeof u !== "string") return null;

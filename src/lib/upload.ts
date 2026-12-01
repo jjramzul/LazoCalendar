@@ -58,3 +58,48 @@ export async function uploadMedia(code: string, password: string, file: File): P
   if (error) return { error: "No se pudo subir. Inténtalo de nuevo." };
   return { path };
 }
+
+const MAX_VIDEO = 25 * 1024 * 1024;
+const VIDEO_EXT: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
+const REPLY_UPLOAD_ERR: Record<string, string> = {
+  rate: "Has subido varios archivos seguidos. Espera un rato e inténtalo de nuevo.",
+  file_too_big: "El archivo es muy pesado.",
+  bad_type: "Formato no permitido. Usa una foto o un video (MP4, MOV o WebM).",
+  too_many: "Ya enviaste varias respuestas a este reto.",
+  not_open: "Abre el regalo primero.",
+  not_allowed: "Este reto no recibe archivos.",
+};
+
+/** Sube la foto (comprimida) o el video (un solo archivo, máx. 25 MB) de una respuesta a un reto. Devuelve la ruta sin bucket. */
+export async function uploadReply(code: string, position: number, file: File): Promise<{ path?: string; error?: string }> {
+  const isImage = file.type.startsWith("image/");
+  const ext0 = (file.name.split(".").pop() ?? "").toLowerCase();
+  const vext = VIDEO_EXT[file.type] ?? (["mp4", "mov", "webm"].includes(ext0) ? ext0 : "");
+  const isVideo = file.type.startsWith("video/") || (!isImage && !!vext);
+  if (!isImage && !isVideo) return { error: "Elige una foto o un video." };
+  if (isVideo && !vext) return { error: "Formato de video no permitido. Usa MP4, MOV o WebM." };
+
+  const body: Blob = isImage ? await compressImage(file) : file;
+  if (isImage && body.size > MAX_BYTES) return { error: "La foto pesa más de 5 MB." };
+  if (isVideo && body.size > MAX_VIDEO) return { error: "El video pesa más de 25 MB. Grábalo más corto (unos 10 segundos) e inténtalo de nuevo." };
+
+  const contentType = isImage ? "image/jpeg" : file.type && VIDEO_EXT[file.type] ? file.type : vext === "mov" ? "video/quicktime" : vext === "webm" ? "video/webm" : "video/mp4";
+  let path: string;
+  try {
+    const { data, error: rpcErr } = await supabase.rpc("request_reply_upload", {
+      p_code: code.toUpperCase().replace(/\s/g, ""),
+      p_position: position,
+      p_kind: isImage ? "image" : "video",
+      p_ext: isImage ? "jpg" : vext,
+      p_size: body.size,
+    });
+    if (rpcErr) return { error: "No pude conectarme. Inténtalo de nuevo." };
+    if (data?.error) return { error: REPLY_UPLOAD_ERR[data.error as string] ?? "No se pudo subir." };
+    path = data.path as string;
+  } catch {
+    return { error: "No pude conectarme. Inténtalo de nuevo." };
+  }
+  const { error } = await supabase.storage.from("replies").upload(path, body, { contentType, upsert: false });
+  if (error) return { error: "No se pudo subir. Inténtalo de nuevo." };
+  return { path };
+}

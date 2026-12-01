@@ -39,6 +39,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   const [reactions, setReactions] = useState(true);
   const [quiz, setQuiz] = useState<QuizQ[]>([]);
   const [sopa, setSopa] = useState(false);
+  const [replyMode, setReplyMode] = useState<"texto" | "media">("texto");
   const [wordsRaw, setWordsRaw] = useState("");
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -66,6 +67,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     setReactions(gift.content.reactions !== false);
     setQuiz(Array.isArray(gift.content.quiz) ? gift.content.quiz : []);
     setSopa(gift.content.game === "sopa");
+    setReplyMode(gift.content.reply === "media" ? "media" : "texto");
     setWordsRaw((gift.content.words ?? []).join("\n"));
     setState("ok");
   }, [code, day, router]);
@@ -154,6 +156,9 @@ export default function Editor({ code, day }: { code: string; day: number }) {
       }
       content.game = "sopa";
       content.words = parsed.words;
+    } else if (kind === "reto") {
+      content.game = "respuesta";
+      content.reply = replyMode;
     }
     if (showUpload && media.length) content.media = media;
     if (showLink && cleanUrl) content.url = cleanUrl;
@@ -257,6 +262,20 @@ export default function Editor({ code, day }: { code: string; day: number }) {
             <button type="button" role="radio" aria-checked={!sopa} className={!sopa ? styles.segOn : undefined} onClick={() => setSopa(false)}>Reto normal</button>
             <button type="button" role="radio" aria-checked={sopa} className={sopa ? styles.segOn : undefined} onClick={() => setSopa(true)}>Sopa de letras</button>
           </div>
+          {!sopa && (
+            <>
+              <div className={styles.label} style={{ marginTop: 14 }}>¿Cómo responde ella?</div>
+              <div className={styles.seg} role="radiogroup" aria-label="Cómo responde ella">
+                <button type="button" role="radio" aria-checked={replyMode === "texto"} className={replyMode === "texto" ? styles.segOn : undefined} onClick={() => setReplyMode("texto")}>Escribiendo</button>
+                <button type="button" role="radio" aria-checked={replyMode === "media"} className={replyMode === "media" ? styles.segOn : undefined} onClick={() => setReplyMode("media")}>Foto o video</button>
+              </div>
+              <p className={styles.hint}>
+                {replyMode === "texto"
+                  ? "Escribe arriba el reto. Ella verá una caja para responder y te llegará al panel y al correo."
+                  : "Escribe arriba el reto. Ella podrá subir una foto o un video corto (uno solo, máx. 25 MB) y te llegará al panel y al correo."}
+              </p>
+            </>
+          )}
           {sopa && (
             <>
               <label htmlFor="palabras" className={styles.label} style={{ marginTop: 14 }}>Palabras a encontrar</label>

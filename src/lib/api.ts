@@ -30,11 +30,12 @@ export type QuizQ = { q: string; options: string[]; answer: number };
 export type GiftContent = {
   media?: string[]; url?: string; reactions?: boolean;
   quiz?: QuizQ[];
-  game?: "sopa";
+  game?: "sopa" | "respuesta";
   words?: string[];
+  reply?: "texto" | "media";
 };
 
-export type Reaction = { icon: string; message: string | null; created_at: string };
+export type Reaction = { icon: string; message: string | null; media?: string | null; created_at: string };
 
 export type Gift =
   | { status: "locked"; position: number; unlock_at: string }
@@ -81,6 +82,25 @@ export async function addReaction(code: string, position: number, icon: string, 
   if (error) throw error;
 }
 
+const REPLY_ERR: Record<string, string> = {
+  empty: "Escribe tu respuesta antes de enviarla.",
+  too_long: "Tu respuesta es muy larga (máx. 500 letras).",
+  too_many: "Ya enviaste varias respuestas a este reto.",
+  bad_media: "No pude validar el archivo. Vuelve a elegirlo e inténtalo otra vez.",
+  not_open: "Abre el regalo primero.",
+  not_allowed: "Este reto no recibe respuestas.",
+};
+
+/** Envía la respuesta a un reto. Devuelve un texto de error, o null si salió bien. */
+export async function addReply(code: string, position: number, text: string, media?: string | null): Promise<string | null> {
+  const { data, error } = await supabase.rpc("add_reply", {
+    p_code: cleanCode(code), p_position: position, p_text: text || null, p_media: media ?? null,
+  });
+  if (error) return "No se pudo enviar. Revisa tu conexión e inténtalo otra vez.";
+  const e = (data as { error?: string } | null)?.error;
+  return e ? REPLY_ERR[e] ?? "No se pudo enviar." : null;
+}
+
 /** "1 de diciembre" en la zona horaria del calendario */
 export function dayLabel(iso: string, tz: string) {
   return new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long", timeZone: tz });
@@ -105,7 +125,7 @@ export type AdminGift = {
 };
 export type Activity =
   | { type: "open"; position: number; at: string }
-  | { type: "reaction"; position: number; at: string; icon: string; message: string | null };
+  | { type: "reaction"; position: number; at: string; icon: string; message: string | null; media?: string | null };
 export type Admin = {
   type: string;
   title: string;
