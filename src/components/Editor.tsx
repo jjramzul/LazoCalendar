@@ -300,6 +300,11 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
           <label htmlFor="enlace" className={styles.label}>{kind === "spotify" ? "Link de la canción o playlist (Spotify, YouTube Music, Apple Music…)" : "Link de YouTube o Drive"}</label>
           <input id="enlace" className={styles.input} value={url} inputMode="url" autoCapitalize="none" onChange={(e) => setUrl(e.target.value)} placeholder="Pega el link aquí" />
+          {kind === "spotify" && /spotify\.link\//.test(url) && (
+            <p style={{ margin: "6px 2px 0", fontSize: 13, opacity: 0.75 }}>
+              Ese link corto no se puede reproducir aquí. Cópialo desde Spotify en el computador (open.spotify.com/…) para que suene dentro del regalo.
+            </p>
+          )}
         </div>
       )}
 

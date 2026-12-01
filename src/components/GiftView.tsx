@@ -69,7 +69,7 @@ function spotifyEmbed(url: string | null | undefined): string | null {
   return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0` : null;
 }
 
-const LINK_LABEL: Partial<Record<Kind, string>> = { spotify: "Abrir en Spotify", video: "Ver el video" };
+const LINK_LABEL: Partial<Record<Kind, string>> = { spotify: "Escuchar ahora", video: "Ver el video" };
 
 function Top({ base, day, total, demo }: { base: string; day: number; total?: number; demo?: boolean }) {
   return (
@@ -320,7 +320,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
               </div>
             ) : link ? (
               <a href={link} target="_blank" rel="noopener noreferrer" className={styles.linkBtn}>
-                {LINK_LABEL[gift.kind] ?? "Abrir enlace"}
+                {gift.kind === "spotify" && spotifyEmbed(link) ? "Abrir en Spotify" : (LINK_LABEL[gift.kind] ?? "Abrir enlace")}
               </a>
             ) : (
               <span className={styles.photoTag}>Aquí irá el contenido</span>
@@ -329,7 +329,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         )}
         {link && (media.length > 0 || (gift.kind === "spotify" && spotifyEmbed(link))) && (
           <a href={link} target="_blank" rel="noopener noreferrer" className={styles.linkBtn} style={{ marginTop: 12 }}>
-            {LINK_LABEL[gift.kind] ?? "Abrir enlace"}
+            {gift.kind === "spotify" && spotifyEmbed(link) ? "Abrir en Spotify" : (LINK_LABEL[gift.kind] ?? "Abrir enlace")}
           </a>
         )}
         <div className={styles.meta}>
