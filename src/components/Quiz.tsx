@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { QuizQ } from "@/lib/api";
+import Confetti from "./Confetti";
 import styles from "./Quiz.module.css";
 
 export default function Quiz({ questions }: { questions: QuizQ[] }) {
@@ -17,6 +18,7 @@ export default function Quiz({ questions }: { questions: QuizQ[] }) {
     const msg = score === total ? "¡Perfecto!" : score >= total / 2 ? "¡Muy bien!" : "Casi casi";
     return (
       <div className={styles.wrap}>
+        {score === total && <Confetti count={90} />}
         <div className={styles.kicker}>Resultado</div>
         <div className={styles.score}>{score} <span>de {total}</span></div>
         <p className={styles.msg}>{msg}</p>

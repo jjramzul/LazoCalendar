@@ -1,0 +1,9 @@
+.wrap{position:fixed;inset:0;z-index:55;pointer-events:none;overflow:hidden}
+.p{position:absolute;top:-24px;display:block;border-radius:2px;opacity:0;animation:cfFall 3s cubic-bezier(.3,.5,.5,1) forwards;will-change:transform}
+@keyframes cfFall{
+  0%{transform:translate3d(0,0,0) rotate(0);opacity:0}
+  6%{opacity:1}
+  85%{opacity:1}
+  100%{transform:translate3d(var(--sway),calc(100dvh + 40px),0) rotate(var(--spin));opacity:0}
+}
+@media (prefers-reduced-motion:reduce){.wrap{display:none}}

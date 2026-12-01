@@ -11,6 +11,7 @@ import {
 import { mediaUrl, safeLink } from "@/lib/supabase";
 import Quiz from "./Quiz";
 import WordSearch from "./WordSearch";
+import Confetti from "./Confetti";
 import styles from "./GiftView.module.css";
 
 const REACTIONS = [
@@ -19,6 +20,54 @@ const REACTIONS = [
   { id: "spark", label: "Qué lindo", icon: "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" },
   { id: "drop", label: "Me emocionó", icon: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" },
 ];
+
+const RAIN_EMOJI: Record<string, string> = { heart: "❤️", smile: "😂", spark: "✨", drop: "🥹" };
+type Burst = { id: number; emoji: string; items: { left: number; delay: number; dur: number; size: number; sway: number }[] };
+
+/** Escribe el texto letra a letra (~20 letras/s; los textos largos se aceleran). Tocar el texto lo muestra completo. */
+function Typed({ text, start = 0 }: { text: string; start?: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const t = setTimeout(() => setN(text.length), 0);
+      return () => clearTimeout(t);
+    }
+    const cps = Math.max(20, text.length / 10);
+    const t0 = performance.now() + start * 1000;
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(text.length, Math.max(0, Math.floor(((now - t0) / 1000) * cps)));
+      setN(k);
+      if (k < text.length) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [text, start]);
+  return (
+    <span onClick={() => setN(text.length)}>
+      {text.slice(0, n)}
+      <span className={styles.ghost}>{text.slice(n)}</span>
+    </span>
+  );
+}
+
+function makeBurst() {
+  return {
+    burstId: Date.now() + Math.random(),
+    items: Array.from({ length: 30 }, () => ({
+      left: Math.random() * 100,
+      delay: Math.random() * 0.9,
+      dur: 1.9 + Math.random() * 1.4,
+      size: 22 + Math.random() * 26,
+      sway: (Math.random() - 0.5) * 80,
+    })),
+  };
+}
+
+function spotifyEmbed(url: string | null | undefined): string | null {
+  const m = url?.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|track|album|episode|show)\/([A-Za-z0-9]+)/);
+  return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0` : null;
+}
 
 const LINK_LABEL: Partial<Record<Kind, string>> = { spotify: "Abrir en Spotify", video: "Ver el video" };
 
@@ -53,7 +102,8 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   const [cal, setCal] = useState<Calendar | null>(null);
   const [gift, setGift] = useState<Gift | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
-  const [sel, setSel] = useState("heart");
+  const [sentIcons, setSentIcons] = useState<string[]>([]);
+  const [bursts, setBursts] = useState<Burst[]>([]);
   const [msg, setMsg] = useState("");
   const [opening, setOpening] = useState(false);
   const [flash, setFlash] = useState<"off" | "in" | "out">("off");
@@ -122,7 +172,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         <div className={styles.slide}>
           <SlideToAct
             label="Desliza para abrir"
-            onProgress={(p, animate) => {
+            onProgress={(p) => {
               const el = spinRef.current;
               if (!el) return;
               el.style.setProperty("--p", String(p));
@@ -183,6 +233,8 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   const dateStr = dayLabel(cal.days[day - 1]?.unlock_at ?? cal.server_now, cal.timezone);
 
   async function send() {
+    const text = msg.trim();
+    if (!text) return;
     setSent("sending");
     try {
       if (demo) {
@@ -190,7 +242,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         setSent("done");
         return;
       }
-      await addReaction(code, day, sel, msg.trim());
+      await addReaction(code, day, "msg", text);
       setMsg("");
       setSent("done");
     } catch {
@@ -198,12 +250,29 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
     }
   }
 
+  const picked = (id: string) => sentIcons.includes(id) || gift.reactions.some((r) => r.icon === id);
+
+  // Reacción con emoji: llueve el emoji y se envía al instante (una sola vez por emoji en este regalo)
+  function react(id: string) {
+    const emoji = RAIN_EMOJI[id] ?? "❤️";
+    const { burstId, items } = makeBurst();
+    setBursts((bs) => [...bs, { id: burstId, emoji, items }]);
+    setTimeout(() => setBursts((bs) => bs.filter((x) => x.id !== burstId)), 4200);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(10);
+    const already = sentIcons.includes(id) || gift?.status === "opened" && gift.reactions.some((r) => r.icon === id);
+    if (already) return;
+    setSentIcons((l) => [...l, id]);
+    if (!demo) void addReaction(code, day, id, "").catch(() => setSentIcons((l) => l.filter((x) => x !== id)));
+  }
+
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
       {flash === "out" && <div className={`${styles.flash} ${styles.flashOut}`} aria-hidden="true" />}
+      {day === cal.gift_count && gift.kind !== "reclamar" && <Confetti count={130} delay={0.6} />}
       <Top base={base} day={day} total={cal.gift_count} demo={demo} />
       {gift.kind === "reclamar" ? (
         <div className={styles.coupon}>
+          <Confetti delay={1} />
           <div className={styles.cpTop}>
             <div className={styles.cpHead}>
               <span className={styles.cpIcon} aria-hidden="true">
@@ -213,8 +282,9 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
             </div>
             <div className={styles.cpEyebrow}>Cupón de regalo</div>
             <h1 className={styles.cpTitle}>{gift.title}</h1>
-            {gift.body ? <p className={styles.text}>{gift.body}</p> : null}
+            {gift.body ? <p className={styles.text}><Typed text={gift.body} start={0.5} /></p> : null}
           </div>
+          <div className={styles.stamp} aria-hidden="true">¡Es tuyo!</div>
           <div className={styles.cpBottom}>
             <div>
               <div className={styles.cpSmall}>Cupón Nº</div>
@@ -230,11 +300,22 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
           <div className={styles.photo}>
             {gift.kind === "audio" && media[0] ? (
               <audio controls src={mediaUrl(media[0])} className={styles.audio} />
+            ) : gift.kind === "spotify" && spotifyEmbed(link) ? (
+              <iframe
+                className={styles.spotify}
+                src={spotifyEmbed(link)!}
+                height={gift.kind === "spotify" && /\/(track|episode)\//.test(link ?? "") ? 152 : 352}
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+                title="Spotify"
+              />
             ) : media.length > 0 ? (
               <div className={styles.gallery}>
                 {media.map((m) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={m} src={mediaUrl(m)} alt="" />
+                  <div key={m} className={styles.frame}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={mediaUrl(m)} alt="" />
+                  </div>
                 ))}
               </div>
             ) : link ? (
@@ -246,7 +327,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
             )}
           </div>
         )}
-        {link && media.length > 0 && (
+        {link && (media.length > 0 || (gift.kind === "spotify" && spotifyEmbed(link))) && (
           <a href={link} target="_blank" rel="noopener noreferrer" className={styles.linkBtn} style={{ marginTop: 12 }}>
             {LINK_LABEL[gift.kind] ?? "Abrir enlace"}
           </a>
@@ -256,7 +337,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
           <span>{dateStr}</span>
         </div>
         <h1 className={styles.cardTitle}>{gift.title}</h1>
-        <p className={styles.text}>{gift.body}</p>
+        <p className={styles.text}><Typed text={gift.body} start={0.6} /></p>
       </section>
       )}
 
@@ -267,18 +348,35 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         <section className={styles.glass}><WordSearch key={`s${day}`} words={words} storageKey={`lazo:sopa:${code}:${day}`} /></section>
       )}
 
+      {bursts.length > 0 && (
+        <div className={styles.rain} aria-hidden="true">
+          {bursts.map((b) =>
+            b.items.map((it, i) => (
+              <span
+                key={`${b.id}-${i}`}
+                className={styles.drop}
+                style={{ left: `${it.left}%`, fontSize: it.size, animationDelay: `${it.delay}s`, animationDuration: `${it.dur}s`, ["--sway" as string]: `${it.sway}px` }}
+              >
+                {b.emoji}
+              </span>
+            )),
+          )}
+        </div>
+      )}
+
       {gift.content.reactions !== false && (
       <section className={styles.glass}>
         <div className={styles.q}>¿Qué te pareció?</div>
+        <p className={styles.hint}>Toca una reacción</p>
         <div className={styles.reacts}>
           {REACTIONS.map((r) => (
             <div key={r.id} className={styles.react}>
               <button
                 type="button"
-                aria-pressed={sel === r.id}
                 aria-label={r.label}
-                className={`${styles.rbtn} ${sel === r.id ? styles.rsel : ""}`}
-                onClick={() => setSel(r.id)}
+                aria-pressed={picked(r.id)}
+                className={`${styles.rbtn} ${picked(r.id) ? styles.rsel : ""}`}
+                onClick={() => react(r.id)}
               >
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={r.icon} /></svg>
               </button>
@@ -300,15 +398,12 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
             placeholder={`Escríbele algo a ${cal.from_name}…`}
             aria-label={`Mensaje para ${cal.from_name}`}
           />
-          <button type="submit" className={styles.send} aria-label="Enviar" disabled={sent === "sending"}>
+          <button type="submit" className={styles.send} aria-label="Enviar" disabled={sent === "sending" || msg.trim().length === 0}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z" /></svg>
           </button>
         </form>
         {sent === "done" && <p className={styles.ok} role="status">{demo ? "Demo: no se envió nada." : `¡Enviado! ${cal.from_name} lo va a ver.`}</p>}
         {sent === "error" && <p className={styles.ok} role="alert">No se pudo enviar. Inténtalo otra vez.</p>}
-        {gift.reactions.length > 0 && sent === "idle" && (
-          <p className={styles.ok}>Ya le enviaste {gift.reactions.length} {gift.reactions.length === 1 ? "reacción" : "reacciones"} a este regalo.</p>
-        )}
       </section>
       )}
 

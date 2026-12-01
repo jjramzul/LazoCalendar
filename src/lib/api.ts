@@ -213,7 +213,7 @@ export const KIND_LABEL: Record<Kind, string> = {
   texto: "Texto",
   foto: "Foto",
   audio: "Nota de voz",
-  spotify: "Spotify",
+  spotify: "Canción / playlist",
   video: "Video (link)",
   quiz: "Quiz",
   reto: "Reto",

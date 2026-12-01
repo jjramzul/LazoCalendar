@@ -15,7 +15,7 @@ const TYPES: { id: Kind; label: string; icon: string }[] = [
   { id: "texto", label: "Texto", icon: "M4 6h16M4 12h16M4 18h10" },
   { id: "foto", label: "Foto", icon: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01" },
   { id: "audio", label: "Nota de voz", icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" },
-  { id: "spotify", label: "Spotify", icon: "M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
+  { id: "spotify", label: "Canción / playlist", icon: "M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
   { id: "video", label: "Video (link)", icon: "M3 6h12v12H3zM15 10l6-3v10l-6-3" },
   { id: "quiz", label: "Quiz", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17h.01" },
   { id: "reto", label: "Reto", icon: "M5 21V4M5 4h11l-2 4 2 4H5" },
@@ -298,7 +298,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
       {showLink && (
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
-          <label htmlFor="enlace" className={styles.label}>{kind === "spotify" ? "Link de Spotify" : "Link de YouTube o Drive"}</label>
+          <label htmlFor="enlace" className={styles.label}>{kind === "spotify" ? "Link de la canción o playlist (Spotify, YouTube Music, Apple Music…)" : "Link de YouTube o Drive"}</label>
           <input id="enlace" className={styles.input} value={url} inputMode="url" autoCapitalize="none" onChange={(e) => setUrl(e.target.value)} placeholder="Pega el link aquí" />
         </div>
       )}
