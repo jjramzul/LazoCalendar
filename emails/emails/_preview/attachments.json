@@ -1,0 +1,40 @@
+[
+ {
+  "k": "reaccion",
+  "files": [
+   "top-red.jpg",
+   "h-heart.png",
+   "_preview/body-reaction.png",
+   "btn-calendar.png"
+  ]
+ },
+ {
+  "k": "reaccion_promo",
+  "files": [
+   "top-red.jpg",
+   "h-heart.png",
+   "_preview/body-reaction.png",
+   "btn-calendar.png",
+   "_preview/body-upsell.png",
+   "btn-another.png"
+  ]
+ },
+ {
+  "k": "comprobante",
+  "files": [
+   "top-peach.jpg",
+   "h-receipt.png",
+   "_preview/body-receipt.png",
+   "btn-create.png"
+  ]
+ },
+ {
+  "k": "recordatorio",
+  "files": [
+   "top-green.jpg",
+   "h-reminder.png",
+   "_preview/body-reminder.png",
+   "btn-share.png"
+  ]
+ }
+]

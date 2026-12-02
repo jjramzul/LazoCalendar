@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { buyCalendar, copMoney, money, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type WompiQuote } from "@/lib/api";
+import { buyCalendar, copMoney, getPromo, money, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type Promo, type WompiQuote } from "@/lib/api";
+import { promoDaysLeft, promoEnd } from "@/lib/promo";
 import { supabase } from "@/lib/supabase";
 import { AuthScreen } from "./Auth";
 import crear from "./Crear.module.css";
@@ -58,6 +59,13 @@ function Checkout() {
   const [okData, setOkData] = useState(false);
   const [purchaseId, setPurchaseId] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
+  const [promo, setPromo] = useState<Promo | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void getPromo().then((p) => alive && setPromo(p));
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -182,10 +190,27 @@ function Checkout() {
       </div>
       <p className={crear.lead}>Cada calendario extra se paga una sola vez y no caduca.</p>
 
+      {promo?.active && (
+        <aside className={styles.promo} aria-label="Promoción vigente">
+          <span className={styles.promoShine} aria-hidden="true" />
+          <div className={styles.promoPct} aria-hidden="true">{promo.percent}<small>%</small></div>
+          <div className={styles.promoTxt}>
+            <b>Oferta de Navidad: {promo.percent} % de descuento</b>
+            <span>
+              {promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario extra. </>}
+              {promoEnd(promo) ? `Hasta el ${promoEnd(promo)}` : ""}{promoDaysLeft(promo) != null ? ` · ${promoDaysLeft(promo) === 1 ? "último día" : `quedan ${promoDaysLeft(promo)} días`}` : ""}.
+            </span>
+          </div>
+        </aside>
+      )}
+
       <section className={styles.sum} aria-label="Resumen">
         <div className={styles.row}><span>Calendario extra</span><b>{base ? money(base.price) : "…"}</b></div>
-        {applied && quote && (
-          <div className={`${styles.row} ${styles.disc}`}><span>Cupón {quote.coupon} (−{quote.percent}%)</span><b>−{money(quote.price - quote.final)}</b></div>
+        {quote && quote.percent > 0 && (
+          <div className={`${styles.row} ${styles.disc}`}>
+            <span>{quote.coupon && quote.percent > (quote.promo_percent ?? 0) ? `Cupón ${quote.coupon}` : "Promo Navidad"} (−{quote.percent}%)</span>
+            <b>−{money(quote.price - quote.final)}</b>
+          </div>
         )}
         <div className={`${styles.row} ${styles.total}`}><span>Total</span><b>{quote ? money(quote.final) : "…"}</b></div>
       </section>

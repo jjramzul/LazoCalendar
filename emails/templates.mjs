@@ -41,6 +41,8 @@ export function reaction(S, d) {
     pic(S, bodyImg(S, "reaction", { pos: d.pos, giftTitle: d.giftTitle, who: d.who, verb: d.verb, target: d.target, msg: d.msg || "" }), alt),
     d.mediaUrl ? pic(S, d.isVideo ? "btn-video.png" : "btn-photo.png", d.isVideo ? "Ver su video" : "Ver su foto", d.mediaUrl) : "",
     pic(S, "btn-calendar.png", "Ver mi calendario", d.link),
+    d.upsell ? pic(S, bodyImg(S, "upsell", { who: d.who, pct: d.upsell.pct, price: d.upsell.price, now: d.upsell.now, ends: d.upsell.ends, free: d.upsell.free }), `${d.who} abrió tu regalo. ¿Quién más merece uno?${d.upsell.pct ? ` ${d.upsell.pct} % de descuento en tu próximo calendario.` : ""}`) : "",
+    d.upsell ? pic(S, "btn-another.png", "Crear otro calendario", d.upsell.link) : "",
     foot(`Recibes este aviso porque activaste las notificaciones al crear el calendario “${esc(d.calTitle)}”.`),
   ].filter(Boolean);
   return wrap(S, { title: "Lazo", pre: `${d.who} ${d.verb} ${d.target}`, rows });

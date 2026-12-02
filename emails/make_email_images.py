@@ -34,7 +34,7 @@ def button(name,label,th,outline=False,H=300):
     else: d.rounded_rectangle((x0,y0,x0+bw,y0+bh),radius=bh//2,fill=c['pill']); col=c['pilltx']
     d.text((W/2,y0+bh/2+2),label,font=f,fill=col,anchor='mm'); im.save(O+name,optimize=True)
 button('btn-calendar.png','Ver mi calendario','red'); button('btn-create.png','Crear mi calendario','peach'); button('btn-share.png','Compartir mi calendario','green')
-button('btn-photo.png','Ver su foto','red',True,H=200); button('btn-video.png','Ver su video','red',True,H=200)
+button('btn-another.png','Crear otro calendario','red',True,H=200); button('btn-photo.png','Ver su foto','red',True,H=200); button('btn-video.png','Ver su video','red',True,H=200)
 def top(th):
     c=TH[th]; hero=Image.open(O+c['hero']).convert('RGB'); HH=150
     im=Image.new('RGB',(W,HH+hero.height),c['bg']); d=ImageDraw.Draw(im)

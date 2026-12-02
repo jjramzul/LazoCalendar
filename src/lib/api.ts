@@ -338,7 +338,19 @@ export function parseWords(raw: string): { words: string[]; dropped: string[] } 
   return { words: words.slice(0, 12), dropped: dropped.concat(words.slice(12)) };
 }
 
-export type Quote = { price: number; percent: number; final: number; coupon?: string | null; currency?: string };
+export type Quote = { price: number; percent: number; final: number; coupon?: string | null; currency?: string; promo_percent?: number };
+
+// Promoción global vigente (la configura app_config en la base de datos). Es pública: la usa el pop-up y el checkout.
+export type Promo = { active: boolean; percent?: number; ends_at?: string | null; price?: number; final?: number; name?: string };
+export async function getPromo(): Promise<Promo | null> {
+  try {
+    const { data, error } = await supabase.rpc("current_promo");
+    if (error || !data) return null;
+    return data as Promo;
+  } catch {
+    return null;
+  }
+}
 
 const BUY_ERRORS: Record<string, string> = {
   invalid_coupon: "Ese cupón no es válido o ya no está disponible.",

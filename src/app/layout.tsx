@@ -7,6 +7,7 @@ import "@fontsource/baloo-2/600.css";
 import "@fontsource/baloo-2/700.css";
 import "@fontsource/baloo-2/800.css";
 import "./globals.css";
+import PromoPopup from "@/components/PromoPopup";
 
 export const metadata: Metadata = {
   title: "Lazo — regalos que se abren día a día",
@@ -25,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body>
+        {children}
+        <PromoPopup />
+      </body>
     </html>
   );
 }

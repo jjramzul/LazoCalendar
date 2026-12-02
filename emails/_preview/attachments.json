@@ -9,6 +9,17 @@
   ]
  },
  {
+  "k": "reaccion_promo",
+  "files": [
+   "top-red.jpg",
+   "h-heart.png",
+   "_preview/body-reaction.png",
+   "btn-calendar.png",
+   "_preview/body-upsell.png",
+   "btn-another.png"
+  ]
+ },
+ {
   "k": "comprobante",
   "files": [
    "top-peach.jpg",
