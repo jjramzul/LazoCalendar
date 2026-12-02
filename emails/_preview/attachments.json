@@ -4,26 +4,25 @@
   "files": [
    "top-red.jpg",
    "h-heart.png",
-   "s-gift-cream.png",
+   "_preview/body-reaction.png",
    "btn-calendar.png"
   ]
  },
  {
   "k": "comprobante",
   "files": [
-   "top-red.jpg",
+   "top-peach.jpg",
    "h-receipt.png",
+   "_preview/body-receipt.png",
    "btn-create.png"
   ]
  },
  {
   "k": "recordatorio",
   "files": [
-   "top-red.jpg",
+   "top-green.jpg",
    "h-reminder.png",
-   "n-1.png",
-   "n-2.png",
-   "n-3.png",
+   "_preview/body-reminder.png",
    "btn-share.png"
   ]
  }
