@@ -72,13 +72,13 @@ function spotifyEmbed(url: string | null | undefined): string | null {
 
 const LINK_LABEL: Partial<Record<Kind, string>> = { spotify: "Escuchar ahora", video: "Ver el video" };
 
-function Top({ base, day, total, demo }: { base: string; day: number; total?: number; demo?: boolean }) {
+function Top({ base, day, total }: { base: string; day: number; total?: number }) {
   return (
     <div className={styles.top}>
       <Link href={base} className={styles.round} aria-label="Volver al calendario">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </Link>
-      <span className={styles.pill}>{demo ? "Demo · " : ""}Regalo {day}{total ? ` de ${total}` : ""}</span>
+      <span className={styles.pill}>Regalo {day}{total ? ` de ${total}` : ""}</span>
       <span style={{ width: 44 }} />
     </div>
   );
@@ -146,7 +146,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   if (gift.status === "locked") {
     return (
       <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
-        <Top base={base} day={day} total={cal.gift_count} demo={demo} />
+        <Top base={base} day={day} total={cal.gift_count} />
         <div className={styles.center}>
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="5" y="11" width="14" height="9" rx="2.5" />
@@ -163,7 +163,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   if (gift.status === "closed") {
     return (
       <main className={`${styles.page} ${styles.green}`} data-bg="green">
-        <Top base={base} day={day} total={cal.gift_count} demo={demo} />
+        <Top base={base} day={day} total={cal.gift_count} />
         <div className={styles.center}>
           <span className={styles.pill}>Regalo cerrado</span>
           <GiftBox boxRef={spinRef} opening={opening} />
@@ -270,7 +270,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
       {flash === "out" && <div className={`${styles.flash} ${styles.flashOut}`} aria-hidden="true" />}
       {day === cal.gift_count && gift.kind !== "reclamar" && <Confetti count={130} delay={0.6} />}
-      <Top base={base} day={day} total={cal.gift_count} demo={demo} />
+      <Top base={base} day={day} total={cal.gift_count} />
       {gift.kind === "reclamar" ? (
         <div className={styles.coupon}>
           <Confetti delay={1} />

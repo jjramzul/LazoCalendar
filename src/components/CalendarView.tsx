@@ -23,6 +23,27 @@ const PICS: [string, number][] = [
   ["star", 52], ["gift_red", 56], ["cane", 66], ["ball", 58], ["gift_green", 56], ["tree", 66], ["gift_cream", 56],
 ];
 
+/** Día calendario (en la zona del calendario) como número comparable. */
+function dayNum(iso: string | number, tz: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
+  const g = (t: string) => Number(parts.find((x) => x.type === t)?.value);
+  return Math.round(Date.UTC(g("year"), g("month") - 1, g("day")) / 86400000);
+}
+
+/** Mensaje bonito para un regalo aún bloqueado; `i` rota entre cuatro variantes. */
+function lockedMessage(unlockAt: string, nowMs: number, tz: string, i: number): string {
+  const n = Math.max(1, dayNum(unlockAt, tz) - dayNum(nowMs, tz));
+  const fecha = new Intl.DateTimeFormat("es", { timeZone: tz, weekday: "long", day: "numeric", month: "long" }).format(new Date(unlockAt));
+  const when = n === 1 ? "mañana" : `el ${fecha}`;
+  const msgs = [
+    `🎁 Shhh… este regalo todavía duerme. Se despierta ${when}.`,
+    `🤍 Aún no es su momento. Vuelve ${when} y lo abrimos juntos.`,
+    `✨ La paciencia también es un regalo. Este se abre ${when}.`,
+    `⏳ ${n === 1 ? "Falta 1 día" : `Faltan ${n} días`} para este regalo. Valdrá la pena.`,
+  ];
+  return msgs[i % msgs.length];
+}
+
 function Countdown({ target, offset, onZero }: { target: string | null; offset: number; onZero: () => void }) {
   const [now, setNow] = useState<number | null>(null);
   const fired = useRef(false);
@@ -95,6 +116,20 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
   const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
   const [editing, setEditing] = useState(false);
   const closeEdit = useCallback(() => setEditing(false), []);
+  const [toast, setToast] = useState<string | null>(null);
+  const [shake, setShake] = useState<{ n: number; id: number } | null>(null);
+  const tapCount = useRef(0);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (toastTimer.current) clearTimeout(toastTimer.current); }, []);
+
+  const onLocked = useCallback((d: Day) => {
+    if (!cal) return;
+    const i = tapCount.current++;
+    setShake({ n: d.position, id: i });
+    setToast(lockedMessage(d.unlock_at, Date.now() + offset, cal.timezone, i));
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3200);
+  }, [cal, offset]);
 
   const load = useCallback(async () => {
     try {
@@ -163,7 +198,7 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
 
       <div className={styles.grid}>
         {cal.days.map((d) => (
-          <Tile key={d.position} d={d} base={base} isToday={d.position === today} demo={demo} />
+          <Tile key={shake?.n === d.position ? `${d.position}-${shake.id}` : d.position} d={d} base={base} isToday={d.position === today} onLocked={onLocked} shaking={shake?.n === d.position} />
         ))}
       </div>
 
@@ -185,12 +220,13 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
         </button>}
       </div>
+      {toast && <div className={styles.toast} role="status" aria-live="polite">{toast}</div>}
       {editing && <EditSheet code={code} onClose={closeEdit} />}
     </main>
   );
 }
 
-function Tile({ d, base, isToday, demo }: { d: Day; base: string; isToday: boolean; demo: boolean }) {
+function Tile({ d, base, isToday, onLocked, shaking }: { d: Day; base: string; isToday: boolean; onLocked: (d: Day) => void; shaking: boolean }) {
   const n = d.position;
   const locked = d.status === "locked";
   const open = d.status === "opened";
@@ -203,7 +239,7 @@ function Tile({ d, base, isToday, demo }: { d: Day; base: string; isToday: boole
       <>
         <div className={styles.todayTop}>
           <span className={styles.todayNum}>{n}</span>
-          <span className={styles.hoy}>{demo ? "Demo" : "Hoy"}</span>
+          <span className={styles.hoy}>Hoy</span>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.todayImg} src="/3d/gift_red.png" alt="" />
@@ -248,7 +284,7 @@ function Tile({ d, base, isToday, demo }: { d: Day; base: string; isToday: boole
   }
 
   return locked ? (
-    <div className={cls} aria-disabled="true">{content}</div>
+    <button type="button" className={`${cls} ${styles.lockedTile}${shaking ? ` ${styles.shake}` : ""}`} aria-label={`Regalo del día ${n}, todavía bloqueado`} onClick={() => onLocked(d)}>{content}</button>
   ) : (
     <Link href={`${base}/${n}`} className={cls} aria-label={`Abrir el regalo del día ${n}`}>{content}</Link>
   );
