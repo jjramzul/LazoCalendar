@@ -3,7 +3,6 @@ import { ImageResponse } from "next/og";
 // Bloque central de los correos de Lazo (nombre, mensaje, comprobante, pasos) dibujado como imagen.
 // Va como imagen a propósito: el modo oscuro de Gmail/iOS cambia los colores de fondo del HTML pero no toca las imágenes,
 // así el color queda idéntico al resto del correo. Solo dibuja texto que recibe (no lee la base de datos).
-export const runtime = "nodejs";
 
 const W = 1200;
 const T = {
