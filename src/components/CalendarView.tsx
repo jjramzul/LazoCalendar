@@ -159,20 +159,20 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
         <div style={{ width: `${(openedCount / cal.gift_count) * 100}%` }} />
       </div>
 
-      {demo ? (
-        <div className={styles.demoBar} role="status">
-          <b>Modo demo</b>
-          <span>Todos los regalos están abiertos para que los revises. No se guarda nada ni se avisa a nadie.</span>
-        </div>
-      ) : (
-        <Countdown target={cal.next_unlock_at} offset={offset} onZero={load} />
-      )}
+      {!demo && <Countdown target={cal.next_unlock_at} offset={offset} onZero={load} />}
 
       <div className={styles.grid}>
         {cal.days.map((d) => (
           <Tile key={d.position} d={d} base={base} isToday={d.position === today} demo={demo} />
         ))}
       </div>
+
+      {demo && (
+        <div className={styles.demoBar} role="status">
+          <b>Modo demo</b>
+          <span>Todos los regalos están abiertos para que los revises. No se guarda nada ni se avisa a nadie.</span>
+        </div>
+      )}
 
       <div className={styles.corners}>
         <Link href={demo ? `/c/${code}/editar` : "/"} className={styles.corner} aria-label={demo ? "Salir del demo" : "Volver al inicio"}>
