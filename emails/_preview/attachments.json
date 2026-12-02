@@ -1,0 +1,30 @@
+[
+ {
+  "k": "reaccion",
+  "files": [
+   "top-red.jpg",
+   "h-heart.png",
+   "s-gift-cream.png",
+   "btn-calendar.png"
+  ]
+ },
+ {
+  "k": "comprobante",
+  "files": [
+   "top-red.jpg",
+   "h-receipt.png",
+   "btn-create.png"
+  ]
+ },
+ {
+  "k": "recordatorio",
+  "files": [
+   "top-red.jpg",
+   "h-reminder.png",
+   "n-1.png",
+   "n-2.png",
+   "n-3.png",
+   "btn-share.png"
+  ]
+ }
+]
