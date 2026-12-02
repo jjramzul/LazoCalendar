@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import "@fontsource/mountains-of-christmas/400.css";
 import "@fontsource/mountains-of-christmas/700.css";
@@ -28,7 +29,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es">
       <body>
         {children}
-        <PromoPopup />
+        <Suspense fallback={null}>
+          <PromoPopup />
+        </Suspense>
       </body>
     </html>
   );
