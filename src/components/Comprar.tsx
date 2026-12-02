@@ -239,6 +239,7 @@ function Checkout() {
             <span>Autorizo el <a href={quote.wompi?.privacy_url} target="_blank" rel="noopener noreferrer">tratamiento de mis datos personales</a> para procesar el pago.</span>
           </label>
           <p className={styles.secure}>Los datos de tu tarjeta van directo a Wompi y Lazo no los guarda.</p>
+          <p className={styles.secure}>Pago único, sin suscripción. Puedes pedir el reembolso total dentro de los 5 días hábiles siguientes (<Link href="/terminos" target="_blank" style={{ textDecoration: "underline" }}>ver términos</Link>).</p>
         </>
       )}
 
