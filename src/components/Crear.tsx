@@ -79,7 +79,6 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [notify, setNotify] = useState(true);
-  const [marketing, setMarketing] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -137,7 +136,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
     const r = await createCalendar({
       type, title: title.trim(), from_name: from.trim(), to_name: to.trim(), start_date: startEff,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota",
-      gift_count: n, notify, marketing, password: pw,
+      gift_count: n, notify, marketing: false, password: pw,
     });
     if (!r.code) { setBusy(false); return setErr(r.error ?? "Algo falló."); }
     savePw(r.code, pw);
@@ -259,14 +258,6 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
           <span>
             <b>Recibir avisos por correo</b>
             <small>Te escribimos a {accountEmail} cuando respondan o reaccionen a tus regalos.</small>
-          </span>
-        </label>
-        <label className={styles.check}>
-          <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
-          <span className={styles.box} aria-hidden="true" />
-          <span>
-            <b>Quiero recibir novedades y promociones de Lazo</b>
-            <small>Opcional. Puedes retirar tu permiso cuando quieras.</small>
           </span>
         </label>
 

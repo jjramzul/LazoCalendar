@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import PwField from "./PwField";
 import styles from "./Crear.module.css";
 
+export const PENDING_KEY = "lazo:mk-pending";
+
 function nice(msg: string): string {
   const m = msg.toLowerCase();
   if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";
@@ -29,6 +31,15 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
   const [step, setStep] = useState<"form" | "code">("form");
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  const [promos, setPromos] = useState(false);
+
+  // El permiso de promociones se pide al crear la cuenta. Se guarda aquí y ConsentSync lo aplica cuando haya sesión.
+  function rememberPromos() {
+    try {
+      if (mode === "up" && promos) localStorage.setItem(PENDING_KEY, "1");
+      else localStorage.removeItem(PENDING_KEY);
+    } catch { /* sin almacenamiento */ }
+  }
 
   function startCooldown() {
     setCooldown(45);
@@ -66,6 +77,7 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
     if (pw.length < 6) return setErr("La contraseña debe tener al menos 6 caracteres.");
     if (mode === "up" && pw !== pw2) return setErr("Las contraseñas no coinciden.");
     setBusy(true);
+    rememberPromos();
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email: mail, password: pw });
       if (error) setErr(nice(error.message));
@@ -91,6 +103,7 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
 
   async function google() {
     setErr("");
+    rememberPromos();
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${redirect}` } });
     if (error) setErr("No se pudo abrir Google. Inténtalo de nuevo.");
   }
@@ -132,6 +145,17 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
         <button type="button" role="tab" aria-selected={mode === "in"} className={mode === "in" ? styles.segOn : undefined} onClick={() => { setMode("in"); setErr(""); setInfo(""); }}>Entrar</button>
         <button type="button" role="tab" aria-selected={mode === "up"} className={mode === "up" ? styles.segOn : undefined} onClick={() => { setMode("up"); setErr(""); setInfo(""); }}>Crear cuenta</button>
       </div>
+
+      {mode === "up" && (
+        <label className={styles.check} style={{ marginTop: 0, marginBottom: 14 }}>
+          <input type="checkbox" checked={promos} onChange={(e) => setPromos(e.target.checked)} />
+          <span className={styles.box} aria-hidden="true" />
+          <span>
+            <b>Quiero recibir novedades y promociones de Lazo</b>
+            <small>Opcional. Puedes retirarlo cuando quieras en Mi perfil.</small>
+          </span>
+        </label>
+      )}
 
       <button type="button" className={styles.google} onClick={google}>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z" /><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z" /><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.4 9.1 5.4 12 5.4z" /></svg>
