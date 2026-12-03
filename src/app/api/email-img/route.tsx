@@ -87,6 +87,30 @@ export async function GET(req: Request) {
         </div>
       </div>
     );
+  } else if (k === "lastcall") {
+    const eyebrow = cut(d.eyebrow, 40);
+    const pct = Number(d.pct) || 0;
+    const title = cut(d.title, 90);
+    const price = cut(d.price, 16);
+    const now = cut(d.now, 16);
+    const sub = cut(d.sub, 140);
+    height = 120 + 50 + lines(title, 26) * 58 + 24 + 110 + 24 + lines(sub, 48) * 40 + 60;
+    el = (
+      <div style={{ ...root, height, padding: "20px 70px" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", background: "#fff1e3", color: "#2a1214", borderRadius: 40, padding: "30px 44px" }}>
+          <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: "#c1121f", marginBottom: 16 }}>{eyebrow}</div>
+          <div style={{ display: "flex", fontSize: 46, fontWeight: 700, lineHeight: 1.2, textAlign: "center" }}>{title}</div>
+          <div style={{ display: "flex", alignItems: "center", marginTop: 24 }}>
+            {pct > 0 ? <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: "#c1121f", marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div> : null}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
+              <div style={{ display: "flex", fontSize: 30, opacity: 0.6, textDecoration: "line-through" }}>{price}</div>
+              <div style={{ display: "flex", fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>{now}</div>
+            </div>
+          </div>
+          <div style={{ display: "flex", fontSize: 28, lineHeight: 1.4, marginTop: 20, opacity: 0.8, textAlign: "center" }}>{sub}</div>
+        </div>
+      </div>
+    );
   } else if (k === "receipt") {
     const ls = (Array.isArray(d.lines) ? d.lines : []).slice(0, 6) as { l: string; r: string; strong?: boolean }[];
     const notes = (Array.isArray(d.notes) ? d.notes : []).slice(0, 4).map((x) => cut(x, 120));

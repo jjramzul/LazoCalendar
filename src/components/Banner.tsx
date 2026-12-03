@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { pickBannerFor, type BannerData } from "@/lib/banners";
 import { setIntent } from "@/lib/intent";
 import { promoEnd } from "@/lib/promo";
+import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import styles from "./Banner.module.css";
 
 const CAP_KEY = "lazo:banner-day";
@@ -22,6 +23,7 @@ export default function Banner({ place }: { place: "perfil" | "completo" | "crea
   const [data, setData] = useState<{ b: BannerData; info: MyInfo; promo: Promo | null } | null>(null);
   const [hidden, setHidden] = useState(false);
   const viewed = useRef(false);
+  const cd = usePromoCountdown(data?.promo);
 
   useEffect(() => {
     let alive = true;
@@ -73,7 +75,7 @@ export default function Banner({ place }: { place: "perfil" | "completo" | "crea
       <p className={styles.sub}>{b.sub}</p>
       {promo?.price ? (
         <p className={styles.price}>
-          {active ? <><s>{money(promo.price)}</s> <b>{money(promo.final!)}</b> <span>{promo.percent}% menos · hasta el {promoEnd(promo)}</span></> : <b>{money(promo.price)}</b>}
+          {active ? <><s>{money(promo.price)}</s> <b>{money(promo.final!)}</b> <span>{promo.percent}% menos · hasta el {promoEnd(promo)}{cd ? ` · ${cd}` : ""}</span></> : <b>{money(promo.price)}</b>}
         </p>
       ) : null}
       <button type="button" className={styles.cta} onClick={go}>{b.cta}</button>

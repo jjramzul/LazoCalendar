@@ -99,6 +99,12 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const [mkBusy, setMkBusy] = useState(false);
   const [mkErr, setMkErr] = useState(false);
   const marketing = mk ?? info?.marketing ?? false;
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void supabase.rpc("is_admin").then(({ data }) => { if (live) setIsAdmin(data === true); });
+    return () => { live = false; };
+  }, []);
 
   async function toggleMarketing(v: boolean) {
     if (mkBusy) return;
@@ -205,6 +211,10 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
             {mkErr && <small role="alert" style={{ color: "#ffb4a8" }}>No se pudo guardar. Intenta de nuevo.</small>}
           </span>
         </label>
+      )}
+
+      {isAdmin && (
+        <Link href="/admin" className={crear.secondary} style={{ marginTop: 14 }}>Panel admin</Link>
       )}
 
       <AccountFooter email={email} onChanged={reload} canClaim={!full} />

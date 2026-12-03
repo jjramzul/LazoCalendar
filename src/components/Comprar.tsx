@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { buyCalendar, copMoney, getPromo, money, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type Promo, type WompiQuote } from "@/lib/api";
-import { promoDaysLeft, promoEnd } from "@/lib/promo";
+import { adventLeft, promoEnd } from "@/lib/promo";
+import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { supabase } from "@/lib/supabase";
 import { AuthScreen } from "./Auth";
 import crear from "./Crear.module.css";
@@ -60,6 +61,12 @@ function Checkout() {
   const [purchaseId, setPurchaseId] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [promo, setPromo] = useState<Promo | null>(null);
+  const countdown = usePromoCountdown(promo);
+  const [advent, setAdvent] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setAdvent(adventLeft()), 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -198,10 +205,14 @@ function Checkout() {
             <b>Oferta de Navidad: {promo.percent} % de descuento</b>
             <span>
               {promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario extra. </>}
-              {promoEnd(promo) ? `Hasta el ${promoEnd(promo)}` : ""}{promoDaysLeft(promo) != null ? ` · ${promoDaysLeft(promo) === 1 ? "último día" : `quedan ${promoDaysLeft(promo)} días`}` : ""}.
+              {promoEnd(promo) ? `Hasta el ${promoEnd(promo)}` : ""}{countdown ? ` · ${countdown}` : ""}.
             </span>
           </div>
         </aside>
+      )}
+
+      {advent != null && (
+        <p className={styles.advent}>Si creas hoy un adviento, te {advent === 1 ? "alcanza 1 regalo" : `alcanzan ${advent} regalos`} antes del 24 de diciembre.</p>
       )}
 
       <section className={styles.sum} aria-label="Resumen">

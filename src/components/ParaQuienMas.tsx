@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { getPromo, money, type Promo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { setIntent } from "@/lib/intent";
-import { promoDaysLeft, promoEnd } from "@/lib/promo";
+import { promoEnd } from "@/lib/promo";
+import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { fillName, getTemplate, TEMPLATES, type TplId } from "@/lib/templates";
 import styles from "./ParaQuienMas.module.css";
 
@@ -34,7 +35,7 @@ export default function ParaQuienMas({ place }: { place: "creado" | "completo" |
   const tpl = getTemplate(sel);
   const active = !!promo?.active && (promo.percent ?? 0) > 0 && !!promo.final;
   const price = promo?.price;
-  const days = promo?.active ? promoDaysLeft(promo) : null;
+  const cd = usePromoCountdown(promo);
 
   function pick(id: TplId) {
     const next = sel === id ? null : id;
@@ -53,7 +54,7 @@ export default function ParaQuienMas({ place }: { place: "creado" | "completo" |
     <section className={styles.card} aria-labelledby="pqm-title">
       {active && (
         <div className={styles.eyebrow}>
-          Oferta de Navidad · {promo?.percent}% de descuento{days ? ` · ${days === 1 ? "último día" : `quedan ${days} días`}` : ""}
+          Oferta de Navidad · {promo?.percent}% de descuento{cd ? ` · ${cd}` : ""}
         </div>
       )}
       <h2 id="pqm-title" className={styles.title}>¿Para quién más?</h2>

@@ -45,3 +45,5 @@
 .promoTxt b{font-size:16px;color:#fff1e3}
 .promoTxt s{opacity:.65}
 @media (prefers-reduced-motion:reduce){.promoShine{animation:none}}
+
+.advent{margin:12px 0 0;font-size:14px;line-height:1.4;color:#ffe7a8}

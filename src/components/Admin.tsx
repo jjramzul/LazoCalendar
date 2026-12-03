@@ -1,0 +1,472 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+import styles from "./Admin.module.css";
+
+type Promo = {
+  id: string; name: string; percent: number; starts_at: string; ends_at: string;
+  lastcall_email: boolean; status: "active" | "scheduled" | "ended"; emails_sent: number;
+};
+type Coupon = {
+  code: string; percent: number; max_uses: number | null; uses: number; active: boolean; expires_at: string | null;
+  status: "live" | "off" | "expired" | "exhausted";
+};
+type Metrics = {
+  users: number; users_marketing: number; calendars: number;
+  paid: { n: number; cents: number }; paid_all: { n: number; cents: number };
+  by_promo: { name: string; percent: number; starts_at: string; ends_at: string; n: number; cents: number }[];
+  events: { event: string; place: string | null; tpl: string | null; n: number; users: number }[];
+  emails: { campaign: string; n: number }[];
+};
+
+const usd = (c: number) => `US$${(c / 100).toFixed(2)}`;
+const CSTATUS: Record<Coupon["status"], string> = { live: "Activo", off: "Apagado", expired: "Vencido", exhausted: "Agotado" };
+const STATUS: Record<Promo["status"], string> = { active: "Activa", scheduled: "Programada", ended: "Terminada" };
+const ERR: Record<string, string> = {
+  forbidden: "No tienes permiso.", bad_name: "Ponle un nombre (máx. 60 caracteres).", bad_percent: "El porcentaje debe estar entre 1 y 90.",
+  bad_code: "El código debe tener 3 a 20 caracteres: letras, números, guion o guion bajo.", exists: "Ya existe un cupón con ese código.",
+  bad_uses: "Los usos máximos deben ser 1 o más (o déjalo vacío para ilimitado).", uses_below_used: "Los usos máximos no pueden ser menores a los ya usados.",
+  bad_price: "El precio debe estar entre US$1 y US$100.", bad_dates: "La fecha de fin debe ser posterior al inicio.", already_ended: "Esa promoción ya terminó.", not_found: "No se encontró la promoción.",
+};
+
+// Todas las fechas del panel son hora de Colombia (UTC-5, sin horario de verano).
+function toLocal(iso: string): string {
+  return new Date(iso).toLocaleString("sv-SE", { timeZone: "America/Bogota" }).replace(" ", "T").slice(0, 16);
+}
+function fromLocal(v: string): string {
+  return new Date(`${v}:00-05:00`).toISOString();
+}
+function fmt(iso: string): string {
+  return new Date(iso).toLocaleString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+function lastDay(start: string, days: number): string {
+  const [y, m, d] = start.slice(0, 10).split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days - 1));
+  return `${t.toISOString().slice(0, 10)}T23:59`;
+}
+function left(iso: string, now: number): string {
+  const ms = new Date(iso).getTime() - now;
+  const h = Math.max(0, Math.floor(ms / 36e5));
+  return h >= 48 ? `${Math.floor(h / 24)} días` : h >= 1 ? `${h} h` : "menos de 1 h";
+}
+
+function PromoForm({ promo, price, onDone, onCancel }: { promo: Promo | null; price: number; onDone: () => void; onCancel: () => void }) {
+  const [name, setName] = useState(promo?.name ?? "");
+  const [percent, setPercent] = useState(String(promo?.percent ?? 20));
+  const [starts, setStarts] = useState(() => (promo ? toLocal(promo.starts_at) : toLocal(new Date().toISOString())));
+  const [ends, setEnds] = useState(() => (promo ? toLocal(promo.ends_at) : lastDay(toLocal(new Date().toISOString()), 7)));
+  const [lastcall, setLastcall] = useState(promo?.lastcall_email ?? true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const pct = Number(percent);
+  const valid = pct >= 1 && pct <= 90;
+  const final = valid && price ? Math.round((price * (100 - pct)) / 100) : 0;
+
+  async function save() {
+    setErr("");
+    if (!starts || !ends) { setErr("Completa las fechas."); return; }
+    setBusy(true);
+    const { data, error } = await supabase.rpc("admin_save_promo", {
+      p_id: promo?.id ?? null, p_name: name, p_percent: pct,
+      p_starts: fromLocal(starts), p_ends: fromLocal(ends), p_lastcall: lastcall,
+    });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    const e = (data as { error?: string } | null)?.error;
+    if (e) { setErr(ERR[e] ?? e); return; }
+    onDone();
+  }
+
+  return (
+    <>
+      <div className={styles.sec}><h2 className={styles.h2}>{promo ? "Editar promoción" : "Nueva promoción"}</h2></div>
+      <div className={styles.form}>
+        <label className={styles.field}>
+          <span>Nombre (lo ve el cliente)</span>
+          <input type="text" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Ej. Promo San Valentín" />
+        </label>
+
+        <div className={styles.field}>
+          <span>Descuento</span>
+          <div className={styles.opts}>
+            {[10, 15, 20, 25, 30, 50].map((v) => (
+              <button key={v} type="button" className={`${styles.opt} ${pct === v ? styles.optOn : ""}`} onClick={() => setPercent(String(v))}>{v} %</button>
+            ))}
+          </div>
+          <input type="number" min={1} max={90} value={percent} onChange={(e) => setPercent(e.target.value)} aria-label="Porcentaje de descuento" />
+          {price > 0 && (
+            <div className={styles.preview}>
+              {valid ? <>Precio normal <s>{usd(price)}</s> → <b>{usd(final)}</b></> : "Ingresa un porcentaje entre 1 y 90."}
+            </div>
+          )}
+        </div>
+
+        <div className={styles.two}>
+          <label className={styles.field}>
+            <span>Empieza</span>
+            <input type="datetime-local" value={starts} onChange={(e) => setStarts(e.target.value)} />
+          </label>
+          <label className={styles.field}>
+            <span>Termina</span>
+            <input type="datetime-local" value={ends} onChange={(e) => setEnds(e.target.value)} />
+          </label>
+        </div>
+        <div className={styles.field}>
+          <div className={styles.opts}>
+            {[3, 7, 14, 30].map((d) => (
+              <button key={d} type="button" className={styles.opt} onClick={() => setEnds(lastDay(starts, d))}>{d} días</button>
+            ))}
+          </div>
+          <div className={styles.hint}>Hora de Colombia. Los botones fijan el fin a las 11:59 p. m. del último día.</div>
+        </div>
+
+        <label className={styles.tog}>
+          <input type="checkbox" checked={lastcall} onChange={(e) => setLastcall(e.target.checked)} />
+          <span className={styles.sw} aria-hidden="true" />
+          <span>
+            <b>Correo de último llamado</b>
+            <span className={styles.hint}>Sale solo, 9:00 a. m., en las últimas ~80 h. Una vez por persona y solo a quienes aceptaron promos. Si hay varias promos a la vez, gana la de mayor %.</span>
+          </span>
+        </label>
+
+        {err && <div className={styles.err} role="alert">{err}</div>}
+        <div className={styles.foot}>
+          <button className={styles.ghost} disabled={busy} onClick={onCancel}>Cancelar</button>
+          <button className={styles.btn} disabled={busy || !valid} onClick={save}>{busy ? "Guardando…" : promo ? "Guardar cambios" : "Crear promoción"}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PriceCard({ price, onChanged }: { price: number; onChanged: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [val, setVal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function save() {
+    setErr("");
+    const cents = Math.round(Number(val.replace(",", ".")) * 100);
+    if (!Number.isFinite(cents) || cents < 100 || cents > 10000) { setErr(ERR.bad_price); return; }
+    if (cents === price) { setEdit(false); return; }
+    if (!window.confirm(`Cambiar el precio base de ${usd(price)} a ${usd(cents)}. Aplica ya a nuevas compras. ¿Seguro?`)) return;
+    setBusy(true);
+    const { data, error } = await supabase.rpc("admin_set_price", { p_cents: cents });
+    setBusy(false);
+    const e = error?.message ?? (data as { error?: string } | null)?.error;
+    if (e) { setErr(ERR[e] ?? e); return; }
+    setEdit(false);
+    onChanged();
+  }
+
+  return (
+    <div className={styles.priceCard}>
+      <div className={styles.priceRow}>
+        <div>
+          <div className={styles.priceLbl}>Precio base por calendario</div>
+          <div className={styles.priceBig}>{price ? usd(price) : "…"}</div>
+        </div>
+        {!edit && <button className={styles.ghost} style={{ height: 40, fontSize: 14 }} onClick={() => { setVal((price / 100).toFixed(2)); setErr(""); setEdit(true); }}>Cambiar</button>}
+      </div>
+      {edit && (
+        <div className={styles.priceEdit}>
+          <label className={styles.field}>
+            <span>Nuevo precio en dólares</span>
+            <input type="text" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="6.99" />
+          </label>
+          <div className={styles.hint}>Aplica ya a nuevas compras, a las promos y a los cupones (se calculan sobre este precio). Las compras anteriores no cambian. Rango: US$1 a US$100.</div>
+          {err && <div className={styles.err} role="alert">{err}</div>}
+          <div className={styles.foot}>
+            <button className={styles.ghost} disabled={busy} onClick={() => setEdit(false)}>Cancelar</button>
+            <button className={styles.btn} disabled={busy} onClick={save}>{busy ? "Guardando…" : "Guardar precio"}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CouponForm({ coupon, price, onDone, onCancel }: { coupon: Coupon | null; price: number; onDone: () => void; onCancel: () => void }) {
+  const [code, setCode] = useState(coupon?.code ?? "");
+  const [percent, setPercent] = useState(String(coupon?.percent ?? 20));
+  const [maxUses, setMaxUses] = useState(coupon?.max_uses ? String(coupon.max_uses) : "");
+  const [expires, setExpires] = useState(coupon?.expires_at ? toLocal(coupon.expires_at) : "");
+  const [active, setActive] = useState(coupon?.active ?? true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const pct = Number(percent);
+  const valid = pct >= 1 && pct <= 100;
+  const final = valid && price ? Math.round((price * (100 - pct)) / 100) : 0;
+
+  async function save() {
+    setErr("");
+    setBusy(true);
+    const { data, error } = await supabase.rpc("admin_save_coupon", {
+      p_code: code, p_percent: pct, p_max_uses: maxUses.trim() ? Number(maxUses) : null,
+      p_expires: expires ? fromLocal(expires) : null, p_active: active, p_new: !coupon,
+    });
+    setBusy(false);
+    const e = error?.message ?? (data as { error?: string } | null)?.error;
+    if (e) { setErr(ERR[e] ?? e); return; }
+    onDone();
+  }
+
+  return (
+    <>
+      <div className={styles.sec}><h2 className={styles.h2}>{coupon ? "Editar cupón" : "Nuevo cupón"}</h2></div>
+      <div className={styles.form}>
+        <label className={styles.field}>
+          <span>Código</span>
+          <input type="text" value={code} disabled={!!coupon} maxLength={20} autoCapitalize="characters" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="AMIGOS20" />
+        </label>
+        <div className={styles.field}>
+          <span>Descuento</span>
+          <div className={styles.opts}>
+            {[10, 20, 30, 50, 100].map((v) => (
+              <button key={v} type="button" className={`${styles.opt} ${pct === v ? styles.optOn : ""}`} onClick={() => setPercent(String(v))}>{v} %</button>
+            ))}
+          </div>
+          <input type="number" min={1} max={100} value={percent} onChange={(e) => setPercent(e.target.value)} aria-label="Porcentaje de descuento" />
+          {price > 0 && <div className={styles.preview}>{valid ? <>Precio normal <s>{usd(price)}</s> → <b>{usd(final)}</b></> : "Ingresa un porcentaje entre 1 y 100."}</div>}
+          <div className={styles.hint}>Si hay una promo activa, el cliente recibe el mayor de los dos descuentos (no se suman).</div>
+        </div>
+        <div className={styles.two}>
+          <label className={styles.field}>
+            <span>Usos máximos</span>
+            <input type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} placeholder="Ilimitado" />
+          </label>
+          <label className={styles.field}>
+            <span>Vence (opcional)</span>
+            <input type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} />
+          </label>
+        </div>
+        <div className={styles.hint}>Hora de Colombia. Deja vacío usos o vencimiento si no aplican.{coupon ? ` Ya se ha usado ${coupon.uses} ${coupon.uses === 1 ? "vez" : "veces"}.` : ""}</div>
+        <label className={styles.tog}>
+          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <span className={styles.sw} aria-hidden="true" />
+          <span><b>Cupón activo</b><span className={styles.hint}>Apágalo para pausarlo sin borrarlo.</span></span>
+        </label>
+        {err && <div className={styles.err} role="alert">{err}</div>}
+        <div className={styles.foot}>
+          <button className={styles.ghost} disabled={busy} onClick={onCancel}>Cancelar</button>
+          <button className={styles.btn} disabled={busy || !valid || code.length < 3} onClick={save}>{busy ? "Guardando…" : coupon ? "Guardar cambios" : "Crear cupón"}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Promos() {
+  const [list, setList] = useState<Promo[] | null>(null);
+  const [price, setPrice] = useState(0);
+  const [form, setForm] = useState<Promo | "new" | null>(null);
+  const [coupons, setCoupons] = useState<Coupon[] | null>(null);
+  const [cform, setCform] = useState<Coupon | "new" | null>(null);
+  const [msg, setMsg] = useState("");
+  const [now, setNow] = useState(0);
+  const [tick, setTick] = useState(0);
+  const load = useCallback(() => setTick((t) => t + 1), []);
+
+  useEffect(() => {
+    let live = true;
+    void supabase.rpc("admin_promos").then(({ data }) => {
+      if (live) { setNow(Date.now()); setList(((data as { promos?: Promo[] } | null)?.promos) ?? []); }
+    });
+    void supabase.rpc("admin_coupons").then(({ data }) => {
+      if (live) setCoupons(((data as { coupons?: Coupon[] } | null)?.coupons) ?? []);
+    });
+    void supabase.rpc("current_promo").then(({ data }) => {
+      if (live) setPrice(Number((data as { price?: number } | null)?.price) || 0);
+    });
+    return () => { live = false; };
+  }, [tick]);
+
+  async function end(p: Promo) {
+    const label = p.status === "scheduled" ? "Se cancelará y se borrará" : "Terminará ahora mismo";
+    if (!window.confirm(`${label}: ${p.name}. ¿Seguro?`)) return;
+    const { data } = await supabase.rpc("admin_end_promo", { p_id: p.id });
+    const e = (data as { error?: string } | null)?.error;
+    setMsg(e ? (ERR[e] ?? e) : "Listo.");
+    load();
+  }
+
+  async function toggleCoupon(c: Coupon) {
+    const { data } = await supabase.rpc("admin_save_coupon", {
+      p_code: c.code, p_percent: c.percent, p_max_uses: c.max_uses, p_expires: c.expires_at, p_active: !c.active, p_new: false,
+    });
+    const e = (data as { error?: string } | null)?.error;
+    setMsg(e ? (ERR[e] ?? e) : c.active ? "Cupón apagado." : "Cupón activado.");
+    load();
+  }
+
+  if (cform) return <CouponForm coupon={cform === "new" ? null : cform} price={price} onCancel={() => setCform(null)} onDone={() => { setCform(null); setMsg("Cupón guardado."); load(); }} />;
+
+  if (form) return <PromoForm promo={form === "new" ? null : form} price={price} onCancel={() => setForm(null)} onDone={() => { setForm(null); setMsg("Guardada."); load(); }} />;
+
+  return (
+    <>
+      <PriceCard price={price} onChanged={() => { setMsg("Precio actualizado."); load(); }} />
+      <div className={styles.sec}>
+        <h2 className={styles.h2}>Promociones</h2>
+        <button className={styles.add} onClick={() => { setMsg(""); setForm("new"); }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          Nueva
+        </button>
+      </div>
+      {msg && <div className={styles.ok} role="status">{msg}</div>}
+      {list === null && <div className={styles.meta}>Cargando…</div>}
+      {list?.length === 0 && <div className={styles.empty}>Aún no hay promociones. Crea la primera con “Nueva”.</div>}
+      {list?.map((p) => {
+        const total = new Date(p.ends_at).getTime() - new Date(p.starts_at).getTime();
+        const done = Math.min(1, Math.max(0, (now - new Date(p.starts_at).getTime()) / total));
+        return (
+          <div key={p.id} className={`${styles.card} ${p.status === "active" ? styles.pAct : p.status === "scheduled" ? styles.pSch : ""}`}>
+            <div className={styles.promo}>
+              <div className={styles.pct}>{p.percent}<small>% OFF</small></div>
+              <div className={styles.body}>
+                <div className={styles.top}>
+                  <div className={styles.name}>{p.name}</div>
+                  <span className={styles.pill}>{STATUS[p.status]}</span>
+                </div>
+                <div className={styles.meta}>
+                  {fmt(p.starts_at)} → {fmt(p.ends_at)}
+                  {p.status === "active" && <> · termina en {left(p.ends_at, now)}</>}
+                </div>
+                {p.status === "active" && <div className={styles.bar}><i style={{ width: `${Math.round(done * 100)}%` }} /></div>}
+                <div className={styles.chips}>
+                  <span className={styles.chip}>Último llamado: {p.lastcall_email ? "sí" : "no"}</span>
+                  <span className={styles.chip}>{p.emails_sent} correos</span>
+                </div>
+                {p.status !== "ended" && (
+                  <div className={styles.links}>
+                    <button className={styles.link} onClick={() => { setMsg(""); setForm(p); }}>Editar</button>
+                    <button className={`${styles.link} ${styles.danger}`} onClick={() => void end(p)}>{p.status === "scheduled" ? "Cancelar" : "Terminar ya"}</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      <div className={styles.sec} style={{ marginTop: 32 }}>
+        <h2 className={styles.h2}>Cupones</h2>
+        <button className={styles.add} onClick={() => { setMsg(""); setCform("new"); }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          Nuevo
+        </button>
+      </div>
+      {coupons === null && <div className={styles.meta}>Cargando…</div>}
+      {coupons?.length === 0 && <div className={styles.empty}>Aún no hay cupones.</div>}
+      {coupons?.map((c) => (
+        <div key={c.code} className={`${styles.cpCard} ${c.status === "live" ? styles.cLive : ""}`}>
+          <div className={styles.top}>
+            <div className={styles.code}>{c.code}</div>
+            <span className={styles.pill}>{CSTATUS[c.status]}</span>
+          </div>
+          <div className={styles.meta}>
+            {c.percent} % de descuento · {c.uses}{c.max_uses ? ` / ${c.max_uses}` : ""} {c.uses === 1 && !c.max_uses ? "uso" : "usos"}
+            {c.expires_at ? ` · vence ${fmt(c.expires_at)}` : " · sin vencimiento"}
+          </div>
+          <div className={styles.links}>
+            <button className={styles.link} onClick={() => { setMsg(""); setCform(c); }}>Editar</button>
+            <button className={`${styles.link} ${c.active ? styles.danger : ""}`} onClick={() => void toggleCoupon(c)}>{c.active ? "Apagar" : "Activar"}</button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function MetricsView() {
+  const [days, setDays] = useState(30);
+  const [m, setM] = useState<Metrics | null>(null);
+  useEffect(() => {
+    let live = true;
+    void supabase.rpc("admin_metrics", { p_days: days }).then(({ data }) => { if (live) setM(data as Metrics); });
+    return () => { live = false; };
+  }, [days]);
+  return (
+    <>
+      <div className={styles.range}>
+        {[7, 30, 90].map((d) => (
+          <button key={d} className={`${styles.opt} ${days === d ? styles.optOn : ""}`} onClick={() => setDays(d)}>{d} días</button>
+        ))}
+      </div>
+      {!m ? <div className={styles.meta} style={{ marginTop: 14 }}>Cargando…</div> : (
+        <>
+          <div className={styles.grid}>
+            <div className={styles.kpi}><b>{m.paid.n}</b><span>compras en {days} días</span></div>
+            <div className={styles.kpi}><b>{usd(m.paid.cents)}</b><span>ingresos en {days} días</span></div>
+            <div className={styles.kpi}><b>{m.users}</b><span>cuentas · {m.users_marketing} aceptan promos</span></div>
+            <div className={styles.kpi}><b>{m.calendars}</b><span>calendarios · {m.paid_all.n} compras en total</span></div>
+          </div>
+
+          <div className={styles.sec}><h2 className={styles.h2}>Por promoción</h2></div>
+          <div className={`${styles.card} ${styles.pad}`}>
+            <table className={styles.table}>
+              <thead><tr><th>Promo</th><th>Compras</th><th>Ingresos</th></tr></thead>
+              <tbody>{m.by_promo.map((p, i) => <tr key={i}><td>{p.name} ({p.percent} %)</td><td>{p.n}</td><td>{usd(p.cents)}</td></tr>)}</tbody>
+            </table>
+          </div>
+
+          <div className={styles.sec}><h2 className={styles.h2}>Embudo</h2></div>
+          <div className={`${styles.card} ${styles.pad}`}>
+            {m.events.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Sin eventos en este rango.</div> : (
+              <table className={styles.table}>
+                <thead><tr><th>Evento · lugar</th><th>Veces</th><th>Personas</th></tr></thead>
+                <tbody>{m.events.map((e, i) => <tr key={i}><td>{e.event}{e.place ? ` · ${e.place}` : ""}{e.tpl ? ` · ${e.tpl}` : ""}</td><td>{e.n}</td><td>{e.users}</td></tr>)}</tbody>
+              </table>
+            )}
+          </div>
+
+          <div className={styles.sec}><h2 className={styles.h2}>Correos de promo</h2></div>
+          <div className={`${styles.card} ${styles.pad}`}>
+            {m.emails.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Aún no se ha enviado ninguno.</div> : (
+              <table className={styles.table}>
+                <thead><tr><th>Campaña</th><th>Enviados</th></tr></thead>
+                <tbody>{m.emails.map((e, i) => <tr key={i}><td>{e.campaign}</td><td>{e.n}</td></tr>)}</tbody>
+              </table>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function Admin() {
+  const [sess, setSess] = useState<Session | null | undefined>(undefined);
+  const [ok, setOk] = useState<boolean | null>(null);
+  const [tab, setTab] = useState<"promos" | "metrics">("promos");
+
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSess(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSess(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    if (!sess) return;
+    void supabase.rpc("is_admin").then(({ data }) => setOk(data === true));
+  }, [sess]);
+
+  if (sess === undefined || (sess && ok === null)) return <div className={styles.wrap}><div className={styles.meta}>Cargando…</div></div>;
+  if (!sess || !ok) return <div className={styles.wrap}><h1 className={styles.h1}>404</h1><div className={styles.meta}>Esta página no existe.</div></div>;
+
+  return (
+    <div className={styles.wrap}>
+      <Link href="/perfil" className={styles.back}>← Mi perfil</Link>
+      <h1 className={styles.h1}>Admin</h1>
+      <div className={styles.seg} role="tablist">
+        <button role="tab" aria-selected={tab === "promos"} className={tab === "promos" ? styles.on : ""} onClick={() => setTab("promos")}>Promociones</button>
+        <button role="tab" aria-selected={tab === "metrics"} className={tab === "metrics" ? styles.on : ""} onClick={() => setTab("metrics")}>Métricas</button>
+      </div>
+      {tab === "promos" ? <Promos /> : <MetricsView />}
+    </div>
+  );
+}
