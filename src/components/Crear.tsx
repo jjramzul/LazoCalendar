@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { createCalendar, myCalendars, savePw, type MyCalendar } from "@/lib/api";
+import { adminSaveGift, createCalendar, duplicateStructure, myCalendars, savePw, type MyCalendar } from "@/lib/api";
+import { clearIntent, getIntent, type Occasion } from "@/lib/intent";
+import { fillName, getTemplate } from "@/lib/templates";
+import Banner from "./Banner";
+import ParaQuienMas from "./ParaQuienMas";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen, LimitScreen } from "./Auth";
 import PwField from "./PwField";
@@ -80,6 +84,41 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tplId, setTplId] = useState<string | null>(null);
+  const [dupSrc, setDupSrc] = useState<MyCalendar | null>(null);
+  const [occ, setOcc] = useState<Occasion | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const it = getIntent();
+      if (!it) return;
+      if (it.tpl) {
+        const tp = getTemplate(it.tpl);
+        if (tp) { setTplId(tp.id); setTitle((x) => x || tp.title); }
+      }
+      if (it.occ) {
+        const o = it.occ;
+        setOcc(o);
+        setType(o.type);
+        setTitle((x) => x || o.label);
+        if (o.date) {
+          setTarget(o.date);
+          const days = Math.round((parse(o.date).getTime() - parse(iso(new Date())).getTime()) / 86400000) + 1;
+          setCount(Math.max(1, Math.min(10, days)));
+        }
+      }
+      if (it.dup) {
+        void myCalendars().then((info) => {
+          const c = info?.calendars.find((x) => x.gift_code === it.dup);
+          if (!c) return;
+          setDupSrc(c);
+          setType(c.type as T);
+          if (c.type !== "adviento") setCount(Math.min(60, c.gift_count));
+        });
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const tpl = getTemplate(tplId);
 
   const n = type === "adviento" ? 24 : count;
   const minTarget = minDate ? addDays(minDate, n - 1) : "";
@@ -100,9 +139,27 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota",
       gift_count: n, notify, marketing, password: pw,
     });
-    setBusy(false);
-    if (!r.code) return setErr(r.error ?? "Algo falló.");
+    if (!r.code) { setBusy(false); return setErr(r.error ?? "Algo falló."); }
     savePw(r.code, pw);
+    if (tpl) {
+      // Carga los regalos sugeridos de la plantilla (editables). Si el calendario tiene menos de 24, conserva el último (Navidad).
+      const gifts = n >= tpl.gifts.length ? tpl.gifts : [...tpl.gifts.slice(0, n - 1), tpl.gifts[tpl.gifts.length - 1]];
+      const code = r.code;
+      let next = 0;
+      const worker = async () => {
+        while (next < gifts.length) {
+          const i = next++;
+          const [t, b] = gifts[i];
+          await adminSaveGift(code, pw, { position: i + 1, kind: "texto", title: fillName(t, to, tpl.who), tag: null, body: fillName(b, to, tpl.who), content: {} });
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+    }
+    if (dupSrc && (await duplicateStructure(dupSrc.gift_code, r.code))) {
+      try { localStorage.setItem(`lazo:dupnote:${r.code}`, "1"); } catch { /* nada */ }
+    }
+    clearIntent();
+    setBusy(false);
     setDone(r.code);
   }
 
@@ -124,6 +181,8 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
         <p className={styles.hint}>Guárdalo. No vence nunca y sirve para volver a ver los regalos cuando quieras.</p>
         <button type="button" className={styles.primary} onClick={() => router.push(`/c/${done}/editar`)}>Ir a llenar los regalos</button>
         <Link href={`/c/${done}`} className={styles.secondary}>Ver el calendario</Link>
+        <Banner place="creado" />
+        <ParaQuienMas place="creado" />
       </main>
     );
   }
@@ -138,6 +197,9 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
       </div>
 
       <form onSubmit={submit} noValidate>
+        {tpl && <p className={styles.hint} style={{ marginTop: 0 }}>Plantilla “{tpl.label}”: al crear, se cargan {tpl.gifts.length} regalos sugeridos que luego puedes editar. <button type="button" className={styles.linkBtn} onClick={() => { setTplId(null); clearIntent(); }}>Quitar plantilla</button></p>}
+        {dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Copiando de “{dupSrc.title}”: se copian los tipos de regalo y los títulos. Los textos los escribes tú.</p>}
+        {occ && !tpl && !dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Para {occ.label.toLowerCase()}. Puedes cambiar lo que quieras.</p>}
         <div className={styles.label}>¿Qué tipo?</div>
         <div className={styles.types}>
           {TYPES.map((t) => (

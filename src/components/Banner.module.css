@@ -1,0 +1,14 @@
+.card{position:relative;margin-top:22px;padding:20px 18px 18px;border-radius:24px;color:#fff1e3;border:1px solid rgba(255,255,255,.22);box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.rose{background:linear-gradient(160deg,#c2255c 0%,#7a1238 100%)}
+.green{background:linear-gradient(160deg,#1f7a4d 0%,#0f4a2d 100%)}
+.gold{background:linear-gradient(160deg,#d9922b 0%,#8a4f0f 100%)}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:rgba(255,241,227,.8);cursor:pointer}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffe7a8;padding-right:40px}
+.title{margin:6px 0 0;font-size:22px;line-height:1.2;font-weight:800;padding-right:30px}
+.sub{margin:8px 0 0;font-size:14.5px;line-height:1.4;color:rgba(255,241,227,.92)}
+.price{margin:10px 0 0;font-size:14px}
+.price s{opacity:.65}
+.price b{font-size:20px}
+.price span{margin-left:6px;font-weight:700;color:#ffe7a8}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:14px;border:0;border-radius:999px;font:inherit;font-size:16px;font-weight:800;color:#2a1214;background:#fff1e3;cursor:pointer}
+.cta:focus-visible,.x:focus-visible{outline:2px solid #ffe7a8;outline-offset:2px}

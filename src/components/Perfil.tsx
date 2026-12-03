@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { myCalendars, setMarketing, type MyInfo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
+import Banner from "./Banner";
+import ParaQuienMas from "./ParaQuienMas";
+import { setIntent } from "@/lib/intent";
 import crear from "./Crear.module.css";
 import styles from "./Perfil.module.css";
 
@@ -38,6 +42,7 @@ function Santa({ size = 34 }: { size?: number }) {
 }
 
 function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | undefined; reload: () => void }) {
+  const router = useRouter();
   const [name, setName] = useState(() => displayName(sess));
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState("");
@@ -168,6 +173,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
           <div className={styles.actions}>
             <Link href={`/c/${c.gift_code}`} className={styles.mini}>Abrir</Link>
             <Link href={`/c/${c.gift_code}/editar`} className={styles.miniGhost}>Editar</Link>
+            <button type="button" className={styles.miniGhost} onClick={() => { setIntent({ dup: c.gift_code }); router.push(full ? "/comprar" : "/crear"); }}>Duplicar</button>
             <button type="button" className={styles.share} onClick={() => void share(c)} aria-label={`Compartir el link de ${c.title}`}>
               {copied === c.gift_code ? (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -186,6 +192,8 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
       {!full && (
         <Link href="/comprar" className={crear.secondary}>Comprar otro calendario</Link>
       )}
+
+      {info && list.length > 0 && <><Banner place="perfil" /><ParaQuienMas place="perfil" /></>}
 
       {info && (
         <label className={crear.check} style={{ marginTop: 22 }}>

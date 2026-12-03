@@ -59,35 +59,30 @@ export async function GET(req: Request) {
   } else if (k === "upsell") {
     const who = cut(d.who, 60);
     const pct = Number(d.pct) || 0;
-    const free = d.free === true;
     const title = `${who} abrió tu regalo. ¿Quién más merece un calendario?`;
     const price = cut(d.price, 16);
     const now = cut(d.now, 16);
     const ends = cut(d.ends, 24);
-    const sub = free
-      ? "Todavía tienes un calendario gratis en tu cuenta. Úsalo para sorprender a alguien más."
-      : pct > 0
-        ? `Compra un segundo calendario para otra persona especial.${ends ? ` Hasta el ${ends}.` : ""} Un solo pago, sin suscripción.`
-        : "Compra un segundo calendario para otra persona especial. Un solo pago, sin suscripción.";
-    height = 74 + (pct > 0 && !free ? 52 : 0) + lines(title, 40) * 55 + (free ? 0 : 24 + 100) + 20 + lines(sub, 52) * 40;
+    const sub = `Compra un segundo calendario para otra persona especial.${pct > 0 && ends ? ` Hasta el ${ends}.` : ""} Un solo pago, sin suscripción.`;
+    // Alto con margen de sobra (estimación conservadora); la tarjeta rellena todo el alto y centra el contenido,
+    // así nunca se corta y se ve igual con nombres cortos o largos.
+    height = 120 + (pct > 0 ? 50 : 0) + lines(title, 26) * 58 + 24 + 110 + 24 + lines(sub, 48) * 40 + 60;
     el = (
-      <div style={{ ...root, height, padding: "20px 70px 20px" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", background: "#fff1e3", color: "#2a1214", borderRadius: 40, padding: "40px 44px" }}>
-          {pct > 0 && !free ? (
+      <div style={{ ...root, height, padding: "20px 70px" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", background: "#fff1e3", color: "#2a1214", borderRadius: 40, padding: "30px 44px" }}>
+          {pct > 0 ? (
             <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: "#c1121f", marginBottom: 16 }}>Oferta de Navidad</div>
           ) : null}
           <div style={{ display: "flex", fontSize: 46, fontWeight: 700, lineHeight: 1.2, textAlign: "center" }}>{title}</div>
-          {!free ? (
-            <div style={{ display: "flex", alignItems: "center", marginTop: 24 }}>
-              {pct > 0 ? (
-                <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: "#c1121f", marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div>
-              ) : null}
-              <div style={{ display: "flex", flexDirection: "column", alignItems: pct > 0 ? "flex-start" : "center" }}>
-                {pct > 0 ? <div style={{ display: "flex", fontSize: 30, opacity: 0.6, textDecoration: "line-through" }}>{price}</div> : null}
-                <div style={{ display: "flex", fontSize: pct > 0 ? 56 : 64, fontWeight: 700, lineHeight: 1.1 }}>{pct > 0 ? now : price}</div>
-              </div>
+          <div style={{ display: "flex", alignItems: "center", marginTop: 24 }}>
+            {pct > 0 ? (
+              <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: "#c1121f", marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div>
+            ) : null}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: pct > 0 ? "flex-start" : "center" }}>
+              {pct > 0 ? <div style={{ display: "flex", fontSize: 30, opacity: 0.6, textDecoration: "line-through" }}>{price}</div> : null}
+              <div style={{ display: "flex", fontSize: pct > 0 ? 56 : 64, fontWeight: 700, lineHeight: 1.1 }}>{pct > 0 ? now : price}</div>
             </div>
-          ) : null}
+          </div>
           <div style={{ display: "flex", fontSize: 28, lineHeight: 1.4, marginTop: 20, opacity: 0.8, textAlign: "center" }}>{sub}</div>
         </div>
       </div>

@@ -8,6 +8,8 @@ import {
   type Admin, type AdminGift,
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
+import Banner from "./Banner";
+import ParaQuienMas from "./ParaQuienMas";
 import styles from "./Panel.module.css";
 
 export const isFilled = (g: AdminGift) => {
@@ -55,6 +57,11 @@ export default function Panel({ code }: { code: string }) {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [all, setAll] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [dupNote, setDupNote] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => { try { setDupNote(!!localStorage.getItem(`lazo:dupnote:${code}`)); } catch { /* nada */ } }, 0);
+    return () => clearTimeout(t);
+  }, [code]);
   const [pwOpen, setPwOpen] = useState(false);
   const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
@@ -238,6 +245,12 @@ export default function Panel({ code }: { code: string }) {
         )}
       </section>
 
+      {dupNote && missing.length > 0 && (
+        <section className={styles.glassPlain} role="status">
+          <p className={styles.progNote} style={{ margin: 0 }}><b>Copiamos la estructura y los títulos de tu otro calendario.</b> Faltan los textos: escríbelos tú para que este sea único.</p>
+        </section>
+      )}
+
       <section className={styles.glassPlain}>
         <div className={styles.progHead}>
           <span className={styles.progTitle}>{ready} de {a.gift_count} regalos listos</span>
@@ -248,6 +261,8 @@ export default function Panel({ code }: { code: string }) {
           {missing.length === 0 ? "Todo listo. ¡Que lo disfrute!" : `Faltan por llenar: día${missing.length > 1 ? "s" : ""} ${missing.length > 8 ? missing.slice(0, 8).join(", ") + "…" : missing.join(", ")}.`}
         </p>
       </section>
+
+      {missing.length === 0 && a.gift_count > 0 && <><ParaQuienMas place="completo" /><Banner place="completo" /></>}
 
       <h2 className={styles.h2}>Actividad</h2>
       <div className={styles.acts}>

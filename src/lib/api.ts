@@ -541,3 +541,13 @@ export function demoOpenedGift(g: AdminGift): Gift {
     content: g.content as GiftContent & Record<string, unknown>, opened_at: new Date().toISOString(), reactions: [],
   };
 }
+
+/** Copia tipos de regalo y títulos (sin textos, fotos, audios ni links) de un calendario tuyo a otro tuyo. */
+export async function duplicateStructure(from: string, to: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("duplicate_structure", { p_from: cleanCode(from), p_to: cleanCode(to) });
+    return !error && !!data?.ok;
+  } catch {
+    return false;
+  }
+}
