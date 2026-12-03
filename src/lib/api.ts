@@ -277,11 +277,22 @@ export type NewCalendar = {
 
 export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number };
 
-export async function myCalendars(): Promise<{ max: number; calendars: MyCalendar[] } | null> {
+export type MyInfo = { max: number; marketing?: boolean; calendars: MyCalendar[] };
+
+export async function setMarketing(value: boolean): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("set_marketing", { p_value: value });
+    return !error && !!data?.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function myCalendars(): Promise<MyInfo | null> {
   try {
     const { data, error } = await supabase.rpc("my_calendars");
     if (error || !data || data.error) return null;
-    return data as { max: number; calendars: MyCalendar[] };
+    return data as MyInfo;
   } catch {
     return null;
   }

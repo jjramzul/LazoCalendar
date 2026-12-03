@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { myCalendars, type MyCalendar } from "@/lib/api";
+import { myCalendars, setMarketing, type MyInfo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
 import crear from "./Crear.module.css";
@@ -37,7 +37,7 @@ function Santa({ size = 34 }: { size?: number }) {
   );
 }
 
-function Profile({ sess, info, reload }: { sess: Session; info: { max: number; calendars: MyCalendar[] } | null | undefined; reload: () => void }) {
+function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | undefined; reload: () => void }) {
   const [name, setName] = useState(() => displayName(sess));
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState("");
@@ -90,6 +90,20 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
   const list = info?.calendars ?? [];
   const max = info?.max ?? 1;
   const full = !!info && list.length >= max;
+  const [mk, setMk] = useState<boolean | null>(null);
+  const [mkBusy, setMkBusy] = useState(false);
+  const [mkErr, setMkErr] = useState(false);
+  const marketing = mk ?? info?.marketing ?? false;
+
+  async function toggleMarketing(v: boolean) {
+    if (mkBusy) return;
+    setMkBusy(true);
+    setMkErr(false);
+    const ok = await setMarketing(v);
+    setMkBusy(false);
+    if (ok) setMk(v);
+    else setMkErr(true);
+  }
 
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
@@ -173,6 +187,18 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
         <Link href="/comprar" className={crear.secondary}>Comprar otro calendario</Link>
       )}
 
+      {info && (
+        <label className={crear.check} style={{ marginTop: 22 }}>
+          <input type="checkbox" checked={marketing} disabled={mkBusy} onChange={(e) => void toggleMarketing(e.target.checked)} />
+          <span className={crear.box} aria-hidden="true" />
+          <span>
+            <b>Novedades y promociones de Lazo</b>
+            <small>{marketing ? "Activado: te escribimos a " + email + " con ofertas. Puedes retirarlo cuando quieras." : "Desactivado. Actívalo para recibir ofertas y novedades en " + email + "."}</small>
+            {mkErr && <small role="alert" style={{ color: "#ffb4a8" }}>No se pudo guardar. Intenta de nuevo.</small>}
+          </span>
+        </label>
+      )}
+
       <AccountFooter email={email} onChanged={reload} canClaim={!full} />
       <p className={crear.hint} style={{ textAlign: "center", marginTop: 20 }}>
         <Link href="/terminos" style={{ textDecoration: "underline" }}>Términos</Link> · <Link href="/privacidad" style={{ textDecoration: "underline" }}>Política de privacidad</Link>
@@ -183,7 +209,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: { max: number; c
 
 export default function Perfil() {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
-  const [info, setInfo] = useState<{ max: number; calendars: MyCalendar[] } | null | undefined>(undefined);
+  const [info, setInfo] = useState<MyInfo | null | undefined>(undefined);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSess(data.session));
