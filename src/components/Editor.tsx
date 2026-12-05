@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { mediaUrl } from "@/lib/supabase";
 import { uploadMedia } from "@/lib/upload";
+import { parseVideo } from "@/lib/video";
 import styles from "./Editor.module.css";
 
 const TYPES: { id: Kind; label: string; icon: string }[] = [
@@ -35,6 +36,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   const [tag, setTag] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("");
+  const [vcheck, setVcheck] = useState<{ url: string; status: string } | null>(null);
   const [media, setMedia] = useState<string[]>([]);
   const [reactions, setReactions] = useState(true);
   const [quiz, setQuiz] = useState<QuizQ[]>([]);
@@ -71,6 +73,24 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     setWordsRaw((gift.content.words ?? []).join("\n"));
     setState("ok");
   }, [code, day, router]);
+
+  // Revisa en YouTube/Vimeo si el video se puede ver fuera de su sitio (privado, inserción apagada…)
+  useEffect(() => {
+    const u = url.trim();
+    const v = parseVideo(u);
+    if (kind !== "video" || !v || v.provider === "drive") return;
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/video-check?url=${encodeURIComponent(u)}`)
+        .then((r) => r.json())
+        .then((d: { status?: string }) => live && setVcheck({ url: u, status: d.status ?? "unknown" }))
+        .catch(() => live && setVcheck({ url: u, status: "unknown" }));
+    }, 600);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [url, kind]);
 
   useEffect(() => {
     const t = setTimeout(load, 0);
@@ -319,6 +339,27 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         <div style={{ marginTop: 14, display: "flex", flexDirection: "column" }}>
           <label htmlFor="enlace" className={styles.label}>{kind === "spotify" ? "Link de la canción o playlist (Spotify, YouTube Music, Apple Music…)" : "Link de YouTube o Drive"}</label>
           <input id="enlace" className={styles.input} value={url} inputMode="url" autoCapitalize="none" onChange={(e) => setUrl(e.target.value)} placeholder="Pega el link aquí" />
+          {kind === "video" && parseVideo(url)?.provider === "drive" && (
+            <p style={{ margin: "6px 2px 0", fontSize: 13, color: "#ffd98a" }}>
+              Importante: en Drive, comparte el video como “Cualquier persona con el enlace”. Si no, quien lo reciba verá “pide acceso” y no podrá verlo.
+            </p>
+          )}
+          {kind === "video" && url.trim() && safeLinkClient(url.trim()) && !parseVideo(url) && (
+            <p style={{ margin: "6px 2px 0", fontSize: 13, opacity: 0.75 }}>
+              Este link no se puede ver dentro del regalo (solo YouTube, Drive y Vimeo). Se mostrará un botón que lo abre.
+            </p>
+          )}
+          {kind === "video" && parseVideo(url) && parseVideo(url)?.provider !== "drive" && (() => {
+            const st = vcheck && vcheck.url === url.trim() ? vcheck.status : "checking";
+            const prov = parseVideo(url)!.label;
+            if (st === "private")
+              return <p role="alert" style={{ margin: "6px 2px 0", fontSize: 13, color: "#ff9a8a", fontWeight: 700 }}>No encuentro este video o es privado. En {prov} ponlo en “No listado” o “Público” y revisa que el link esté completo.</p>;
+            if (st === "noembed")
+              return <p role="alert" style={{ margin: "6px 2px 0", fontSize: 13, color: "#ff9a8a", fontWeight: 700 }}>Este video no permite verse fuera de {prov}. Actívale “Permitir la inserción” (en {prov === "YouTube" ? "YouTube Studio, “Mostrar más”" : "los ajustes del video"}) o se abrirá solo con un botón.</p>;
+            if (st === "ok")
+              return <p style={{ margin: "6px 2px 0", fontSize: 13, color: "#9be7b0", fontWeight: 700 }}>✓ Video listo: se reproducirá dentro del regalo, con pantalla completa.</p>;
+            return <p style={{ margin: "6px 2px 0", fontSize: 13, opacity: 0.75 }}>Se reproducirá dentro del regalo, con pantalla completa.</p>;
+          })()}
           {kind === "spotify" && /spotify\.link\//.test(url) && (
             <p style={{ margin: "6px 2px 0", fontSize: 13, opacity: 0.75 }}>
               Ese link corto no se puede reproducir aquí. Cópialo desde Spotify en el computador (open.spotify.com/…) para que suene dentro del regalo.

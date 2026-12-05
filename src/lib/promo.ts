@@ -15,6 +15,12 @@ export function promoDaysLeft(p: Promo): number | null {
   return Math.max(1, Math.ceil((new Date(p.ends_at).getTime() - Date.now()) / 86400e3));
 }
 
+/** Número de día (calendario de Colombia) de un instante, para contar "días que faltan" igual que las fechas especiales. */
+function bogotaDayNumber(ms: number): number {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)).split("-").map(Number);
+  return Math.round(Date.UTC(y, m - 1, d) / 86400e3);
+}
+
 /** Texto de cuenta regresiva escalonado: "quedan N días" → "termina en 2 d 14 h" (menos de 3 días) → "hoy termina" (último día). */
 export function promoCountdown(p: Promo | null | undefined, now = Date.now()): string | null {
   if (!p?.active || !p.ends_at) return null;
@@ -24,7 +30,9 @@ export function promoCountdown(p: Promo | null | undefined, now = Date.now()): s
   const D = 24 * H;
   if (ms < D) return "hoy termina";
   if (ms < 3 * D) return `termina en ${Math.floor(ms / D)} d ${Math.floor((ms % D) / H)} h`;
-  return `quedan ${Math.ceil(ms / D)} días`;
+  // Días de calendario hasta el último día de la promo (la promo termina a las 11:59 p. m. de ese día).
+  const days = bogotaDayNumber(new Date(p.ends_at).getTime() - 60e3) - bogotaDayNumber(now);
+  return `quedan ${Math.max(3, days)} días`;
 }
 
 /** Horas que faltan para que termine la promo (null si no hay promo vigente con fecha). */

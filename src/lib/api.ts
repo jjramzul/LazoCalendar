@@ -20,6 +20,7 @@ export type Calendar = {
   start_date: string;
   timezone: string;
   gift_count: number;
+  text_size?: number;
   server_now: string;
   today_position: number | null;
   next_unlock_at: string | null;
@@ -135,6 +136,7 @@ export type Admin = {
   timezone: string;
   gift_count: number;
   gift_code: string;
+  text_size?: number;
   server_now: string;
   is_owner?: boolean;
   gifts: AdminGift[];
@@ -191,6 +193,30 @@ export async function adminRename(code: string, password: string, a: Admin, titl
     const { data, error } = await supabase.rpc("update_calendar", {
       p_code: cleanCode(code), p_password: password, p_title: title,
       p_from_name: a.from_name, p_to_name: a.to_name, p_start_date: null,
+    });
+    if (error) return "network";
+    return (data?.error as AdminError) ?? null;
+  } catch {
+    return "network";
+  }
+}
+
+/** Tamaño de letra del calendario: 0 normal, 1 grande, 2 muy grande. */
+export const TEXT_SCALES = [
+  { id: 0, label: "Normal", body: 1, title: 1 },
+  { id: 1, label: "Grande", body: 1.22, title: 1.1 },
+  { id: 2, label: "Muy grande", body: 1.45, title: 1.2 },
+] as const;
+export function textScaleVars(size: number | undefined): Record<string, string | number> | undefined {
+  const t = TEXT_SCALES[size === 1 || size === 2 ? size : 0];
+  return t.id === 0 ? undefined : { "--ts": t.body, "--tt": t.title };
+}
+
+export async function adminSetTextSize(code: string, password: string, a: Admin, size: number): Promise<AdminError | null> {
+  try {
+    const { data, error } = await supabase.rpc("update_calendar", {
+      p_code: cleanCode(code), p_password: password, p_title: null,
+      p_from_name: null, p_to_name: a.to_name, p_start_date: null, p_text_size: size,
     });
     if (error) return "network";
     return (data?.error as AdminError) ?? null;
@@ -272,7 +298,7 @@ export function safeLinkClient(u: string): string | null {
 export type NewCalendar = {
   type: "adviento" | "cumpleanos" | "personalizado";
   title: string; from_name: string; to_name: string; start_date: string;
-  timezone: string; gift_count: number; notify: boolean; marketing: boolean; password: string;
+  timezone: string; gift_count: number; notify: boolean; marketing: boolean; password: string; text_size?: number;
 };
 
 export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number };
@@ -321,7 +347,7 @@ export async function createCalendar(n: NewCalendar): Promise<{ code?: string; e
     const { data, error } = await supabase.rpc("create_calendar", {
       p_type: n.type, p_title: n.title, p_from_name: n.from_name, p_to_name: n.to_name,
       p_start_date: n.start_date, p_timezone: n.timezone, p_gift_count: n.gift_count,
-      p_notify: n.notify, p_marketing: n.marketing, p_password: n.password,
+      p_notify: n.notify, p_marketing: n.marketing, p_password: n.password, p_text_size: n.text_size ?? 0,
     });
     if (data?.error === "limit_reached") return { error: "Ya usaste todos los cupos de tu cuenta. Añade otro desde tu perfil." };
     if (data?.error === "auth_required") return { error: "Tu sesión venció. Entra de nuevo." };
@@ -523,7 +549,7 @@ export function demoCalendar(a: Admin, code: string): Calendar {
   const firstClosed = days.find((d) => d.status === "available");
   return {
     type: a.type, title: a.title, from_name: a.from_name, to_name: a.to_name, start_date: a.start_date,
-    timezone: a.timezone, gift_count: a.gift_count, server_now: a.server_now,
+    timezone: a.timezone, gift_count: a.gift_count, text_size: a.text_size, server_now: a.server_now,
     today_position: firstClosed?.position ?? null, next_unlock_at: null, days,
   };
 }

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminChangePassword, adminGet, adminRename, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
+  adminChangePassword, adminGet, adminRename, adminSetTextSize, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
   type Admin, type AdminGift,
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
 import Banner from "./Banner";
+import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
 import styles from "./Panel.module.css";
 
@@ -63,6 +64,7 @@ export default function Panel({ code }: { code: string }) {
     return () => clearTimeout(t);
   }, [code]);
   const [pwOpen, setPwOpen] = useState(false);
+  const [tsMsg, setTsMsg] = useState("");
   const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [newPw2, setNewPw2] = useState("");
@@ -156,6 +158,19 @@ export default function Panel({ code }: { code: string }) {
     setTitleMsg("");
   }
 
+  async function saveTextSize(size: number) {
+    if (!a) return;
+    const prev = a.text_size ?? 0;
+    setA({ ...a, text_size: size });
+    setTsMsg("");
+    const err = await adminSetTextSize(code, getSavedPw(code), a, size);
+    if (err) {
+      setA({ ...a, text_size: prev });
+      return setTsMsg(ERROR_TEXT[err]);
+    }
+    setTsMsg("Guardado. Ya se ve así para quien lo reciba.");
+  }
+
   const chip = (g: AdminGift): [string, string] => {
     const unlocked = new Date(g.unlock_at).getTime() <= now;
     if (g.opened_at) return ["Abierto", styles.chipOpen];
@@ -243,6 +258,13 @@ export default function Panel({ code }: { code: string }) {
             {pwMsg && <p role="status" className={styles.note}>{pwMsg}</p>}
           </form>
         )}
+      </section>
+
+      <section className={styles.glass}>
+        <div className={styles.eyebrowLight}>Tamaño de letra</div>
+        <p className={styles.note}>Para quien lee de cerca. Agranda los mensajes y las preguntas de los regalos.</p>
+        <TextSize value={a.text_size ?? 0} onChange={saveTextSize} />
+        {tsMsg && <p role="status" className={styles.note}>{tsMsg}</p>}
       </section>
 
       {dupNote && missing.length > 0 && (

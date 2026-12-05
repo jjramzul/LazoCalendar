@@ -8,6 +8,7 @@ import { adminSaveGift, createCalendar, duplicateStructure, myCalendars, savePw,
 import { clearIntent, getIntent, type Occasion } from "@/lib/intent";
 import { fillName, getTemplate } from "@/lib/templates";
 import Banner from "./Banner";
+import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen, LimitScreen } from "./Auth";
@@ -79,6 +80,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [notify, setNotify] = useState(true);
+  const [textSize, setTextSize] = useState(0);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -136,7 +138,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
     const r = await createCalendar({
       type, title: title.trim(), from_name: from.trim(), to_name: to.trim(), start_date: startEff,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota",
-      gift_count: n, notify, marketing: false, password: pw,
+      gift_count: n, notify, marketing: false, password: pw, text_size: textSize,
     });
     if (!r.code) { setBusy(false); return setErr(r.error ?? "Algo falló."); }
     savePw(r.code, pw);
@@ -245,6 +247,10 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
             <p className={styles.hint}>Es un regalo por día y el último se abre el día de la fecha. Con {n} {n === 1 ? "regalo" : "regalos"}, el primero se abre {n === 1 ? "ese mismo día" : `${n - 1} ${n - 1 === 1 ? "día" : "días"} antes`}.</p>
           </>
         )}
+
+        <div className={styles.label}>Tamaño de letra</div>
+        <p className={styles.hint} style={{ marginTop: 4 }}>Agrándala si quien lo recibe lee de cerca (abuela, mamá…). Lo puedes cambiar después.</p>
+        <TextSize value={textSize} onChange={setTextSize} />
 
         <label className={styles.label} htmlFor="pw">Contraseña para editar</label>
         <PwField id="pw" value={pw} onChange={setPw} placeholder="Mínimo 6 caracteres" />

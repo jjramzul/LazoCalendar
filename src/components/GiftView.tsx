@@ -5,10 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SlideToAct from "./SlideToAct";
 import GiftBox from "./GiftBox";
 import {
-  addReaction, dayLabel, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
+  addReaction, dayLabel, textScaleVars, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
   type Admin, type Calendar, type Gift, type Kind,
 } from "@/lib/api";
 import { mediaUrl, safeLink } from "@/lib/supabase";
+import { parseVideo } from "@/lib/video";
 import Quiz from "./Quiz";
 import WordSearch from "./WordSearch";
 import Confetti from "./Confetti";
@@ -138,6 +139,12 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
     return () => clearTimeout(t);
   }, [load]);
 
+  // Al llegar desde el calendario (que es largo) algunos móviles conservan el scroll
+  // y la pantalla del regalo aparece "por abajo", solo verde. Siempre arriba.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [state, gift?.status]);
+
   if (state === "loading") return <main className={`${styles.page} ${styles.dark}`} data-bg="dark" aria-busy="true" />;
   if (state === "missing") return <Notice base={base} title="No lo encontré" text="Ese regalo no existe en este calendario." />;
   if (state === "error" || !cal || !gift)
@@ -225,6 +232,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   // ----- abierto -----
   const media = (gift.content.media ?? []).filter((m) => typeof m === "string");
   const link = safeLink(gift.content.url);
+  const vid = gift.kind === "video" ? parseVideo(link) : null;
   const quizQs = (gift.kind === "quiz" && Array.isArray(gift.content.quiz) ? gift.content.quiz : []).filter(
     (q) => q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2 && q.options[q.answer] !== undefined,
   );
@@ -267,7 +275,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   }
 
   return (
-    <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
+    <main className={`${styles.page} ${styles.dark}`} data-bg="dark" style={textScaleVars(cal.text_size)}>
       {flash === "out" && <div className={`${styles.flash} ${styles.flashOut}`} aria-hidden="true" />}
       {day === cal.gift_count && gift.kind !== "reclamar" && <Confetti count={130} delay={0.6} />}
       <Top base={base} day={day} total={cal.gift_count} />
@@ -297,7 +305,27 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
         </div>
       ) : (
       <section className={styles.card}>
-        {(media.length > 0 || link || gift.kind === "foto" || gift.kind === "audio") && (
+        {vid && link && (
+          <>
+            <div
+              className={styles.video}
+              style={{ aspectRatio: String(vid.ratio), width: vid.ratio < 1 ? "min(100%, calc(68dvh * 0.5625))" : "100%" }}
+            >
+              <iframe
+                src={vid.src}
+                title="Video"
+                allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                loading="lazy"
+              />
+            </div>
+            <a href={link} target="_blank" rel="noopener noreferrer" className={styles.videoAlt}>
+              ¿No se reproduce? Ábrelo en {vid.label}
+            </a>
+          </>
+        )}
+        {!vid && (media.length > 0 || link || gift.kind === "foto" || gift.kind === "audio") && (
           <div className={styles.photo}>
             {gift.kind === "audio" && media[0] ? (
               <audio controls src={mediaUrl(media[0])} className={styles.audio} />
