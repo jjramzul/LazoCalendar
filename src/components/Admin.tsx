@@ -143,6 +143,29 @@ function PromoForm({ promo, price, onDone, onCancel }: { promo: Promo | null; pr
   );
 }
 
+const PLACE_LABEL: Record<string, string> = {
+  creado: "Justo después de crear un calendario",
+  completo: "En el panel, con todos los regalos listos",
+  perfil: "En Mi perfil",
+};
+const WHO_LABEL: Record<string, string> = {
+  mama: "mamá", papa: "papá", pareja: "pareja", amigo: "un amigo", hermano: "un hermano", hijo: "un hijo",
+};
+
+/** Traduce los eventos internos (view, chip, banner_view…) a frases que se entienden. */
+function eventLabel(e: { event: string; place: string | null; tpl: string | null }): { what: string; where: string } {
+  const where = e.place ? PLACE_LABEL[e.place] ?? e.place : "";
+  switch (e.event) {
+    case "view": return { what: "Vieron la tarjeta “¿Para quién más?”", where };
+    case "chip": return { what: `Tocaron “${WHO_LABEL[e.tpl ?? ""] ?? e.tpl ?? "una opción"}” en esa tarjeta`, where };
+    case "preview_cta": return { what: `Pulsaron “Crear” para ${WHO_LABEL[e.tpl ?? ""] ?? "otro calendario"} (van a comprar)`, where };
+    case "banner_view": return { what: "Vieron el banner de oferta", where };
+    case "banner_click": return { what: "Tocaron el banner de oferta", where };
+    case "banner_close": return { what: "Cerraron el banner de oferta", where };
+    default: return { what: e.event, where: [where, e.tpl].filter(Boolean).join(" · ") };
+  }
+}
+
 function PriceCard({ price, onChanged }: { price: number; onChanged: () => void }) {
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState("");
@@ -419,8 +442,19 @@ function MetricsView() {
           <div className={`${styles.card} ${styles.pad}`}>
             {m.events.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Sin eventos en este rango.</div> : (
               <table className={styles.table}>
-                <thead><tr><th>Evento · lugar</th><th>Veces</th><th>Personas</th></tr></thead>
-                <tbody>{m.events.map((e, i) => <tr key={i}><td>{e.event}{e.place ? ` · ${e.place}` : ""}{e.tpl ? ` · ${e.tpl}` : ""}</td><td>{e.n}</td><td>{e.users}</td></tr>)}</tbody>
+                <thead><tr><th>Qué hicieron</th><th>Veces</th><th>Personas</th></tr></thead>
+                <tbody>
+                  {[...m.events].sort((a, b) => b.n - a.n || b.users - a.users).map((e, i) => {
+                    const l = eventLabel(e);
+                    return (
+                      <tr key={i}>
+                        <td>{l.what}{l.where && <small style={{ display: "block", opacity: 0.65, fontSize: 12, marginTop: 1 }}>{l.where}</small>}</td>
+                        <td>{e.n}</td>
+                        <td>{e.users}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
               </table>
             )}
           </div>
@@ -430,7 +464,7 @@ function MetricsView() {
             {m.emails.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Aún no se ha enviado ninguno.</div> : (
               <table className={styles.table}>
                 <thead><tr><th>Campaña</th><th>Enviados</th></tr></thead>
-                <tbody>{m.emails.map((e, i) => <tr key={i}><td>{e.campaign}</td><td>{e.n}</td></tr>)}</tbody>
+                <tbody>{m.emails.map((e, i) => <tr key={i}><td>{e.campaign.startsWith("announce-") ? "Anuncio de la promoción" : e.campaign.startsWith("lastcall-") ? "Último llamado de la promoción" : e.campaign}</td><td>{e.n}</td></tr>)}</tbody>
               </table>
             )}
           </div>
