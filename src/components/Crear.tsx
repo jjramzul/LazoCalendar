@@ -25,12 +25,12 @@ const TYPES: { id: T; label: string; sub: string; icon: string }[] = [
 function iso(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-function defaultStart(): string {
+// El adviento SIEMPRE va del 1 al 24 de diciembre (no se elige la fecha). Pasado el 24, el del año siguiente.
+function adventStart(): string {
   const now = new Date();
-  const dec = new Date(now.getFullYear(), 11, 1);
-  return iso(dec > now ? dec : new Date(now.getTime() + 86400000));
+  const y = now > new Date(now.getFullYear(), 11, 24, 23, 59) ? now.getFullYear() + 1 : now.getFullYear();
+  return `${y}-12-01`;
 }
-
 function parse(d: string): Date {
   const [y, m, day] = d.split("-").map(Number);
   return new Date(y, m - 1, day);
@@ -69,11 +69,10 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [title, setTitle] = useState("");
-  const [start, setStart] = useState("");
   const [minDate, setMinDate] = useState("");
   const [target, setTarget] = useState("");
   useEffect(() => {
-    const t = setTimeout(() => { setStart((s) => s || defaultStart()); setMinDate(iso(new Date())); setTarget((x) => x || iso(new Date(Date.now() + 14 * 86400000))); }, 0);
+    const t = setTimeout(() => { setMinDate(iso(new Date())); setTarget((x) => x || iso(new Date(Date.now() + 14 * 86400000))); }, 0);
     return () => clearTimeout(t);
   }, []);
   const [count, setCount] = useState(10);
@@ -124,7 +123,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const n = type === "adviento" ? 24 : count;
   const minTarget = minDate ? addDays(minDate, n - 1) : "";
   const targetEff = target && minTarget && target < minTarget ? minTarget : target;
-  const startEff = type === "adviento" ? start : targetEff ? addDays(targetEff, 1 - n) : "";
+  const startEff = type === "adviento" ? adventStart() : targetEff ? addDays(targetEff, 1 - n) : "";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -205,7 +204,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
         <div className={styles.types}>
           {TYPES.map((t) => (
             <button key={t.id} type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`}
-              onClick={() => { setType(t.id); if (t.id === "adviento") setStart(defaultStart()); }}>
+              onClick={() => { setType(t.id); }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
               <span className={styles.tl}>{t.label}</span>
               <span className={styles.ts}>{t.sub}</span>
@@ -224,11 +223,11 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
 
         {type === "adviento" ? (
           <>
-            <label className={styles.label} htmlFor="start">Primer regalo se abre el</label>
-            <DateBox id="start" value={start} min={minDate} onChange={setStart} label="Fecha del primer regalo" />
+            <div className={styles.label}>Primer regalo se abre el</div>
+            <ReadOnly>{fmt(adventStart())}</ReadOnly>
             <div className={styles.label}>Último regalo se abre el</div>
-            <ReadOnly>{start ? fmt(addDays(start, n - 1)) : "—"}</ReadOnly>
-            <p className={styles.hint}>Es un regalo por día: 24 regalos.</p>
+            <ReadOnly>{fmt(addDays(adventStart(), 23))}</ReadOnly>
+            <p className={styles.hint}>El adviento va del 1 al 24 de diciembre: un regalo por día, 24 regalos. Los días que ya pasaron quedan abiertos desde el inicio.</p>
           </>
         ) : (
           <>
