@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminChangePassword, adminGet, adminRename, adminSetTextSize, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
+  adminChangePassword, adminGet, adminRename, adminSetNotify, adminSetTextSize, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
   type Admin, type AdminGift,
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
@@ -65,6 +65,7 @@ export default function Panel({ code }: { code: string }) {
   }, [code]);
   const [pwOpen, setPwOpen] = useState(false);
   const [tsMsg, setTsMsg] = useState("");
+  const [ntMsg, setNtMsg] = useState("");
   const [oldPw, setOldPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [newPw2, setNewPw2] = useState("");
@@ -109,6 +110,7 @@ export default function Panel({ code }: { code: string }) {
   const first = a.gifts[0]?.unlock_at ?? a.server_now;
   const last = a.gifts[a.gifts.length - 1]?.unlock_at ?? a.server_now;
   const typeLabel = a.type === "adviento" ? "Adviento" : a.type === "cumpleanos" ? "Cumpleaños" : "Personalizado";
+  const nResp = a.gifts.reduce((n, g) => n + g.reactions.length + (g.quiz_results?.length ?? 0), 0);
   const rows = all ? a.gifts : a.gifts.slice(0, 5);
 
   async function copy() {
@@ -171,6 +173,19 @@ export default function Panel({ code }: { code: string }) {
     setTsMsg("Guardado. Ya se ve así para quien lo reciba.");
   }
 
+  async function saveNotify(on: boolean) {
+    if (!a) return;
+    const prev = a.notify_email ?? true;
+    setA({ ...a, notify_email: on });
+    setNtMsg("");
+    const err = await adminSetNotify(code, getSavedPw(code), a, on);
+    if (err) {
+      setA({ ...a, notify_email: prev });
+      return setNtMsg(ERROR_TEXT[err]);
+    }
+    setNtMsg(on ? "Listo, te avisaremos por correo." : "Listo, no te enviaremos más avisos.");
+  }
+
   const chip = (g: AdminGift): [string, string] => {
     const unlocked = new Date(g.unlock_at).getTime() <= now;
     if (g.opened_at) return ["Abierto", styles.chipOpen];
@@ -230,13 +245,21 @@ export default function Panel({ code }: { code: string }) {
         </div>
       </section>
 
-      <Link href={`/c/${code}/demo`} className={styles.demo}>
-        <span className={styles.demoIcon}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
-        <span>
+      <div className={styles.tiles}>
+        <Link href={`/c/${code}/demo`} className={styles.tile}>
+          <span className={styles.tileIcon}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
           <b>Ver demo</b>
-          <small>Abre todos los regalos para ver cómo quedaron. No se guarda nada.</small>
-        </span>
-      </Link>
+          <small>Cómo quedaron tus regalos. No se guarda nada.</small>
+        </Link>
+        <Link href={`/c/${code}/respuestas`} className={styles.tile}>
+          <span className={styles.tileIcon}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+            {nResp > 0 && <i className={styles.tileBadge}>{nResp > 99 ? "99+" : nResp}</i>}
+          </span>
+          <b>Ver respuestas</b>
+          <small>Reacciones, fotos, mensajes y quizzes.</small>
+        </Link>
+      </div>
 
       <section className={styles.glass}>
         <div className={styles.pwRow}>
@@ -336,6 +359,16 @@ export default function Panel({ code }: { code: string }) {
           );
         })}
       </div>
+
+      <label className={styles.check}>
+        <input type="checkbox" checked={a.notify_email ?? true} onChange={(e) => saveNotify(e.target.checked)} />
+        <span className={styles.box} aria-hidden="true" />
+        <span>
+          <b>Recibir avisos por correo</b>
+          <small>Te escribimos a tu correo de la cuenta cuando respondan o reaccionen a tus regalos.</small>
+        </span>
+      </label>
+      {ntMsg && <p role="status" className={styles.note}>{ntMsg}</p>}
 
       <div className={styles.corners}>
         <Link href={`/c/${code}`} className={styles.corner} aria-label="Volver al calendario">

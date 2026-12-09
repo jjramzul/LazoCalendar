@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SlideToAct from "./SlideToAct";
 import GiftBox from "./GiftBox";
 import {
-  addReaction, dayLabel, textScaleVars, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
+  addQuizResult, addReaction, dayLabel, textScaleVars, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
   type Admin, type Calendar, type Gift, type Kind,
 } from "@/lib/api";
 import { mediaUrl, safeLink } from "@/lib/supabase";
@@ -371,7 +371,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
       )}
 
       {quizQs.length > 0 && (
-        <section className={styles.glass}><Quiz key={`q${day}`} questions={quizQs} /></section>
+        <section className={styles.glass}><Quiz key={`q${day}`} questions={quizQs} onFinish={demo ? undefined : (ans) => void addQuizResult(code, day, ans)} /></section>
       )}
       {gift.kind === "reto" && gift.content.game === "sopa" && words.length > 0 && (
         <section className={styles.glass}><WordSearch key={`s${day}`} words={words} storageKey={`lazo:sopa:${code}:${day}`} /></section>

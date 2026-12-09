@@ -176,16 +176,28 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
           </div>
           <div className={styles.calMeta}>{c.gift_count} {c.gift_count === 1 ? "regalo" : "regalos"} · empieza el {niceDate(c.start_date)}</div>
           <div className={styles.calCode}>{c.gift_code.slice(0, 4)} {c.gift_code.slice(4)}</div>
-          <div className={styles.actions}>
-            <Link href={`/c/${c.gift_code}`} className={styles.mini}>Abrir</Link>
-            <Link href={`/c/${c.gift_code}/editar`} className={styles.miniGhost}>Editar</Link>
-            <button type="button" className={styles.miniGhost} onClick={() => { setIntent({ dup: c.gift_code }); router.push(full ? "/comprar" : "/crear"); }}>Duplicar</button>
-            <button type="button" className={styles.share} onClick={() => void share(c)} aria-label={`Compartir el link de ${c.title}`}>
+          <div className={styles.mainRow}>
+            <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
+            <button type="button" className={styles.share} style={{ marginLeft: 0 }} onClick={() => void share(c)} aria-label={`Compartir el link de ${c.title}`}>
               {copied === c.gift_code ? (
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               ) : (
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z" /></svg>
               )}
+            </button>
+          </div>
+          <div className={styles.tools}>
+            <Link href={`/c/${c.gift_code}/editar`} className={styles.tool}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+              Editar
+            </Link>
+            <Link href={`/c/${c.gift_code}/respuestas`} className={styles.tool}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
+              Respuestas
+            </Link>
+            <button type="button" className={styles.tool} onClick={() => { setIntent({ dup: c.gift_code }); router.push(full ? "/comprar" : "/crear"); }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11" /></svg>
+              Duplicar
             </button>
           </div>
           {note?.code === c.gift_code && <p className={styles.shareNote} role="status">{note.text}Copié el link.</p>}

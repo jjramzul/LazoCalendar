@@ -5,10 +5,11 @@ import type { QuizQ } from "@/lib/api";
 import Confetti from "./Confetti";
 import styles from "./Quiz.module.css";
 
-export default function Quiz({ questions }: { questions: QuizQ[] }) {
+export default function Quiz({ questions, onFinish }: { questions: QuizQ[]; onFinish?: (answers: number[]) => void }) {
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
   const total = questions.length;
   const done = i >= total;
 
@@ -22,7 +23,7 @@ export default function Quiz({ questions }: { questions: QuizQ[] }) {
         <div className={styles.kicker}>Resultado</div>
         <div className={styles.score}>{score} <span>de {total}</span></div>
         <p className={styles.msg}>{msg}</p>
-        <button type="button" className={styles.again} onClick={() => { setI(0); setPicked(null); setScore(0); }}>Intentar otra vez</button>
+        <button type="button" className={styles.again} onClick={() => { setI(0); setPicked(null); setScore(0); setAnswers([]); }}>Intentar otra vez</button>
       </div>
     );
   }
@@ -33,6 +34,7 @@ export default function Quiz({ questions }: { questions: QuizQ[] }) {
   function choose(idx: number) {
     if (answered) return;
     setPicked(idx);
+    setAnswers((a) => [...a, idx]);
     if (idx === q.answer) setScore((s) => s + 1);
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate?.(idx === q.answer ? 15 : [10, 40, 10]);
   }
@@ -62,7 +64,7 @@ export default function Quiz({ questions }: { questions: QuizQ[] }) {
       </div>
       <p role="status" className={styles.fb}>{answered ? (picked === q.answer ? "¡Correcto!" : "Ups, era la marcada en verde.") : ""}</p>
       {answered && (
-        <button type="button" className={styles.next} onClick={() => { setI((n) => n + 1); setPicked(null); }}>
+        <button type="button" className={styles.next} onClick={() => { if (i + 1 === total) onFinish?.(answers); setI((n) => n + 1); setPicked(null); }}>
           {i + 1 === total ? "Ver resultado" : "Siguiente"}
         </button>
       )}

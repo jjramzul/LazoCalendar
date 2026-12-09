@@ -92,6 +92,13 @@ const REPLY_ERR: Record<string, string> = {
   not_allowed: "Este reto no recibe respuestas.",
 };
 
+/** Guarda el resultado de un quiz para que el creador lo vea. Nunca lanza. */
+export async function addQuizResult(code: string, position: number, answers: number[]): Promise<void> {
+  try {
+    await supabase.rpc("add_quiz_result", { p_code: cleanCode(code), p_position: position, p_answers: answers });
+  } catch { /* no es crítico */ }
+}
+
 /** Envía la respuesta a un reto. Devuelve un texto de error, o null si salió bien. */
 export async function addReply(code: string, position: number, text: string, media?: string | null): Promise<string | null> {
   const { data, error } = await supabase.rpc("add_reply", {
@@ -123,7 +130,9 @@ export type AdminGift = {
   opened_at: string | null;
   unlock_at: string;
   reactions: Reaction[];
+  quiz_results?: QuizResult[];
 };
+export type QuizResult = { score: number; total: number; answers: number[]; at: string };
 export type Activity =
   | { type: "open"; position: number; at: string }
   | { type: "reaction"; position: number; at: string; icon: string; message: string | null; media?: string | null };
@@ -137,6 +146,7 @@ export type Admin = {
   gift_count: number;
   gift_code: string;
   text_size?: number;
+  notify_email?: boolean;
   server_now: string;
   is_owner?: boolean;
   gifts: AdminGift[];
@@ -217,6 +227,19 @@ export async function adminSetTextSize(code: string, password: string, a: Admin,
     const { data, error } = await supabase.rpc("update_calendar", {
       p_code: cleanCode(code), p_password: password, p_title: null,
       p_from_name: null, p_to_name: a.to_name, p_start_date: null, p_text_size: size,
+    });
+    if (error) return "network";
+    return (data?.error as AdminError) ?? null;
+  } catch {
+    return "network";
+  }
+}
+
+export async function adminSetNotify(code: string, password: string, a: Admin, on: boolean): Promise<AdminError | null> {
+  try {
+    const { data, error } = await supabase.rpc("update_calendar", {
+      p_code: cleanCode(code), p_password: password, p_title: null,
+      p_from_name: null, p_to_name: a.to_name, p_start_date: null, p_notify_email: on,
     });
     if (error) return "network";
     return (data?.error as AdminError) ?? null;
