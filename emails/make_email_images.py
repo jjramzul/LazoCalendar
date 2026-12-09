@@ -18,13 +18,15 @@ def wrap(d,t,font,maxw):
         if d.textlength(n,font=font)<=maxw: cur=n
         else: out.append(cur);cur=w
     out.append(cur);return out
-def headline(name,text,th,size=120):
+def headline(name,text,th,size=120,emoji=None):
     c=TH[th]; f=ImageFont.truetype(MOC,size); d=ImageDraw.Draw(Image.new('RGB',(W,10)))
-    lines=wrap(d,text,f,W-140); lh=int(size*1.18); H=40+lh*len(lines)+50
+    lines=wrap(d,text,f,W-140); lh=int(size*1.18); top=40+(190 if emoji else 0); H=top+lh*len(lines)+50
     im=Image.new('RGB',(W,H),c['bg']); d=ImageDraw.Draw(im)
-    for i,l in enumerate(lines): d.text((W/2,40+i*lh),l,font=f,fill=c['fg'],anchor='ma')
+    if emoji:
+        e=Image.open('emails/emoji/'+emoji+'.png').convert('RGBA').resize((120,120),Image.LANCZOS); d.ellipse(((W-170)//2,30,(W+170)//2,200),fill=CREAM); im.paste(e,((W-120)//2,55),e)
+    for i,l in enumerate(lines): d.text((W/2,top+i*lh),l,font=f,fill=c['fg'],anchor='ma')
     im.save(O+name,optimize=True)
-for k,t in {'heart':'Me encantó','smile':'Me hizo reír','spark':'Qué lindo','drop':'Me emocionó','msg':'Te escribió un mensaje','reply':'Respondió a tu reto'}.items(): headline(f'h-{k}.png',t,'red')
+for k,t in {'heart':'Me encantó','smile':'Me hizo reír','spark':'Qué lindo','drop':'Me emocionó','msg':'Te escribió un mensaje','reply':'Respondió a tu reto'}.items(): headline(f'h-{k}.png',t,'red',emoji=k)
 headline('h-receipt.png','¡Gracias por tu compra!','peach')
 headline('h-reminder.png','Tu calendario está esperando a alguien','green')
 def button(name,label,th,outline=False,H=300):
