@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminGet, adminSaveGift, clearPw, demoMarkOpened, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
-  type Admin, type AdminGift, type Kind, type QuizQ,
+  adminGet, adminSaveGift, MAP_MAX_PLACES, clearPw, demoMarkOpened, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
+  type Admin, type AdminGift, type Kind, type MapPlace, type QuizQ,
 } from "@/lib/api";
+import { cleanPlaces } from "@/lib/map";
 import { mediaUrl } from "@/lib/supabase";
 import { uploadMedia } from "@/lib/upload";
 import { parseVideo } from "@/lib/video";
+import MapEditor from "./MapEditor";
 import styles from "./Editor.module.css";
 
 const TYPES: { id: Kind; label: string; icon: string }[] = [
@@ -18,8 +20,8 @@ const TYPES: { id: Kind; label: string; icon: string }[] = [
   { id: "audio", label: "Nota de voz", icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" },
   { id: "spotify", label: "Canción / playlist", icon: "M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" },
   { id: "video", label: "Video (link)", icon: "M3 6h12v12H3zM15 10l6-3v10l-6-3" },
-  { id: "quiz", label: "Quiz", icon: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7M12 17h.01" },
-  { id: "reto", label: "Reto", icon: "M5 21V4M5 4h11l-2 4 2 4H5" },
+  { id: "reto", label: "Retos", icon: "M5 21V4M5 4h11l-2 4 2 4H5" },
+  { id: "mapa", label: "Mapa de recuerdos", icon: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
   { id: "reclamar", label: "Regalo para reclamar", icon: "M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2 0-4-1-4-3 2 0 4 1 4 3zM12 7c2 0 4-1 4-3-2 0-4 1-4 3z" },
 ];
 
@@ -40,6 +42,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   const [media, setMedia] = useState<string[]>([]);
   const [reactions, setReactions] = useState(true);
   const [quiz, setQuiz] = useState<QuizQ[]>([]);
+  const [places, setPlaces] = useState<MapPlace[]>([]);
   const [sopa, setSopa] = useState(false);
   const [replyMode, setReplyMode] = useState<"texto" | "media">("texto");
   const [wordsRaw, setWordsRaw] = useState("");
@@ -68,6 +71,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     setMedia(gift.content.media ?? []);
     setReactions(gift.content.reactions !== false);
     setQuiz(Array.isArray(gift.content.quiz) ? gift.content.quiz : []);
+    setPlaces(cleanPlaces(gift.content.places));
     setSopa(gift.content.game === "sopa");
     setReplyMode(gift.content.reply === "media" ? "media" : "texto");
     setWordsRaw((gift.content.words ?? []).join("\n"));
@@ -168,6 +172,18 @@ export default function Editor({ code, day }: { code: string; day: number }) {
       }
       if (clean.length) content.quiz = clean;
     }
+    if (kind === "mapa") {
+      const clean = places.slice(0, MAP_MAX_PLACES).map((p) => ({
+        title: p.title.trim().slice(0, 60), text: p.text.trim().slice(0, 400), lat: p.lat, lng: p.lng, icon: p.icon,
+        ...(p.place ? { place: p.place.slice(0, 80) } : {}), ...(p.media ? { media: p.media } : {}),
+      }));
+      if (clean.length === 0) {
+        setSaving(false);
+        setMsg({ ok: false, text: "Agrega al menos un lugar al mapa." });
+        return false;
+      }
+      content.places = clean;
+    }
     if (kind === "reto" && sopa) {
       if (parsed.words.length < 3) {
         setSaving(false);
@@ -234,7 +250,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
       <div className={styles.label}>Tipo de regalo</div>
       <div className={styles.types}>
         {TYPES.map((t) => (
-          <button key={t.id} type="button" aria-pressed={kind === t.id} className={`${styles.type} ${kind === t.id ? styles.typeOn : ""}`} onClick={() => pickKind(t.id)}>
+          <button key={t.id} type="button" aria-pressed={kind === t.id || (t.id === "reto" && kind === "quiz")} className={`${styles.type} ${kind === t.id || (t.id === "reto" && kind === "quiz") ? styles.typeOn : ""}`} onClick={() => pickKind(t.id)}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><path d={t.icon} /></svg>
             <span>{t.label}</span>
           </button>
@@ -246,6 +262,17 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
       <label htmlFor="mensaje" className={styles.label} style={{ marginTop: 14 }}>Mensaje</label>
       <textarea id="mensaje" className={styles.textarea} value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} placeholder="Escribe lo que quieres que lea…" />
+      {(kind === "reto" || kind === "quiz") && (
+        <div className={styles.block}>
+          <div className={styles.label} style={{ marginTop: 0 }}>Tipo de reto</div>
+          <div className={styles.seg} style={{ gridTemplateColumns: "1fr 1fr 1fr" }} role="radiogroup" aria-label="Tipo de reto">
+            <button type="button" role="radio" aria-checked={kind === "reto" && !sopa} className={kind === "reto" && !sopa ? styles.segOn : undefined} onClick={() => { setSopa(false); if (kind !== "reto") pickKind("reto"); }}>Normal</button>
+            <button type="button" role="radio" aria-checked={kind === "reto" && sopa} className={kind === "reto" && sopa ? styles.segOn : undefined} onClick={() => { setSopa(true); if (kind !== "reto") pickKind("reto"); }}>Sopa de letras</button>
+            <button type="button" role="radio" aria-checked={kind === "quiz"} className={kind === "quiz" ? styles.segOn : undefined} onClick={() => { if (kind !== "quiz") pickKind("quiz"); }}>Quiz</button>
+          </div>
+        </div>
+      )}
+
       {kind === "quiz" && (
         <div className={styles.block}>
           <div className={styles.label} style={{ marginTop: 0 }}>Preguntas</div>
@@ -275,13 +302,12 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         </div>
       )}
 
+      {kind === "mapa" && (
+        <MapEditor code={code} places={places} setPlaces={setPlaces} setBusy={setUploading} onMsg={(text) => setMsg({ ok: false, text })} />
+      )}
+
       {kind === "reto" && (
         <div className={styles.block}>
-          <div className={styles.label} style={{ marginTop: 0 }}>Tipo de reto</div>
-          <div className={styles.seg} role="radiogroup" aria-label="Tipo de reto">
-            <button type="button" role="radio" aria-checked={!sopa} className={!sopa ? styles.segOn : undefined} onClick={() => setSopa(false)}>Reto normal</button>
-            <button type="button" role="radio" aria-checked={sopa} className={sopa ? styles.segOn : undefined} onClick={() => setSopa(true)}>Sopa de letras</button>
-          </div>
           {!sopa && (
             <>
               <div className={styles.label} style={{ marginTop: 14 }}>¿Cómo responde ella?</div>

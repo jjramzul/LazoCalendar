@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type Kind = "texto" | "foto" | "audio" | "spotify" | "video" | "quiz" | "reto" | "reclamar";
+export type Kind = "texto" | "foto" | "audio" | "spotify" | "video" | "quiz" | "reto" | "reclamar" | "mapa";
 export type DayStatus = "locked" | "available" | "opened";
 
 export type Day = {
@@ -28,8 +28,14 @@ export type Calendar = {
 };
 
 export type QuizQ = { q: string; options: string[]; answer: number };
+export type MapIcon = "heart" | "star" | "home" | "plane" | "food" | "music" | "camera" | "gift";
+/** Un lugar del regalo "Mapa de recuerdos". `media` es la ruta de una foto subida (opcional). */
+export type MapPlace = { title: string; text: string; lat: number; lng: number; icon: MapIcon; place?: string; media?: string };
+export const MAP_MAX_PLACES = 15;
+
 export type GiftContent = {
   media?: string[]; url?: string; reactions?: boolean;
+  places?: MapPlace[];
   quiz?: QuizQ[];
   game?: "sopa" | "respuesta";
   words?: string[];
@@ -152,7 +158,7 @@ export type Admin = {
   gifts: AdminGift[];
   activity: Activity[];
 };
-export type AdminError = "bad_password" | "locked" | "not_found" | "too_big" | "too_many_files" | "bad_media" | "too_short" | "network";
+export type AdminError = "bad_password" | "locked" | "not_found" | "too_big" | "too_many_files" | "bad_media" | "bad_places" | "too_short" | "network";
 
 export async function adminGet(code: string, password: string): Promise<{ data?: Admin; error?: AdminError }> {
   try {
@@ -274,6 +280,7 @@ export const ERROR_TEXT: Record<AdminError, string> = {
   too_big: "El contenido es demasiado grande.",
   too_many_files: "Máximo 6 archivos por regalo.",
   bad_media: "Algún archivo no es válido. Quítalo y vuelve a subirlo.",
+  bad_places: "Algún lugar del mapa no es válido. Revisa los títulos (máx. 60 letras) y los recuerdos (máx. 400).",
   too_short: "La contraseña debe tener al menos 6 caracteres.",
   network: "No pude conectarme. Revisa tu conexión.",
 };
@@ -285,8 +292,9 @@ export const KIND_LABEL: Record<Kind, string> = {
   spotify: "Canción / playlist",
   video: "Video (link)",
   quiz: "Quiz",
-  reto: "Reto",
+  reto: "Retos",
   reclamar: "Regalo para reclamar",
+  mapa: "Mapa de recuerdos",
 };
 
 export const DEFAULT_TAG: Record<Kind, string> = {
@@ -298,6 +306,7 @@ export const DEFAULT_TAG: Record<Kind, string> = {
   quiz: "Quiz",
   reto: "Reto",
   reclamar: "Para reclamar",
+  mapa: "Mapa",
 };
 
 export function timeAgo(iso: string, nowMs = Date.now()) {

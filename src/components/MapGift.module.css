@@ -1,0 +1,17 @@
+.wrap{display:flex;flex-direction:column;gap:12px}
+.map{width:100%;height:min(62vh,440px);min-height:320px;border-radius:22px;overflow:hidden;background:#e9e4df}
+.pin{width:44px;height:44px;border-radius:50%;border:3px solid #e0483e;background:#fff;color:#e0483e;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.28);transition:transform .25s,background .25s,color .25s}
+.pin.on{transform:scale(1.28);background:#e0483e;color:#fff}
+.card{border-radius:22px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);padding:16px;color:var(--cream)}
+.step{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.photo{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:16px;margin-top:10px}
+.title{margin:8px 0 0;font-size:22px;line-height:1.2}
+.where{margin-top:4px;font-size:14px;opacity:.8}
+.text{margin:8px 0 0;font-size:17px;line-height:1.4;white-space:pre-wrap}
+.hint{margin:10px 0 0;font-size:14px;opacity:.8;text-align:center}
+.nav{display:flex;gap:10px;margin-top:14px}
+.primary{width:100%;height:52px;border-radius:26px;border:0;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;font-size:17px;font-weight:700;cursor:pointer}
+.ghost{flex:none;padding:0 20px;height:52px;border-radius:26px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:var(--cream);font-size:16px;font-weight:700;cursor:pointer}
+.nav .primary{flex:1;width:auto}
+.fallback{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+@media (prefers-reduced-motion:reduce){.pin{transition:none}}

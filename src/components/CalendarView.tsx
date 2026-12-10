@@ -15,6 +15,7 @@ const IMG: Record<Kind, [string, number]> = {
   quiz: ["star", 52],
   reto: ["cane", 66],
   reclamar: ["gift_red", 56],
+  mapa: ["ball", 58],
 };
 
 /** Variedad visual para los regalos aún cerrados: se reparten por posición (no revelan el tipo de regalo). */

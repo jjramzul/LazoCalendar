@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SlideToAct from "./SlideToAct";
@@ -11,10 +12,17 @@ import {
 import { mediaUrl, safeLink } from "@/lib/supabase";
 import { parseVideo } from "@/lib/video";
 import Quiz from "./Quiz";
+import { cleanPlaces } from "@/lib/map";
 import WordSearch from "./WordSearch";
 import Confetti from "./Confetti";
 import RetoReply from "./RetoReply";
 import styles from "./GiftView.module.css";
+
+// El mapa (MapLibre) pesa bastante: solo se descarga cuando se abre un regalo de tipo "mapa".
+const MapGift = dynamic(() => import("./MapGift"), {
+  ssr: false,
+  loading: () => <div style={{ height: 320, borderRadius: 22, background: "rgba(255,255,255,.08)" }} aria-busy="true" />,
+});
 
 const REACTIONS = [
   { id: "heart", label: "Me encantó", icon: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" },
@@ -236,6 +244,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   const quizQs = (gift.kind === "quiz" && Array.isArray(gift.content.quiz) ? gift.content.quiz : []).filter(
     (q) => q && typeof q.q === "string" && Array.isArray(q.options) && q.options.length >= 2 && q.options[q.answer] !== undefined,
   );
+  const places = gift.kind === "mapa" ? cleanPlaces(gift.content.places) : [];
   const words = Array.isArray(gift.content.words) ? gift.content.words.filter((w) => typeof w === "string") : [];
   const next = day + 1;
   const nextDay = cal.days[next - 1];
@@ -372,6 +381,9 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
 
       {quizQs.length > 0 && (
         <section className={styles.glass}><Quiz key={`q${day}`} questions={quizQs} onFinish={demo ? undefined : (ans) => void addQuizResult(code, day, ans)} /></section>
+      )}
+      {places.length > 0 && (
+        <section className={styles.glass}><MapGift key={`m${day}`} places={places} /></section>
       )}
       {gift.kind === "reto" && gift.content.game === "sopa" && words.length > 0 && (
         <section className={styles.glass}><WordSearch key={`s${day}`} words={words} storageKey={`lazo:sopa:${code}:${day}`} /></section>
