@@ -28,7 +28,7 @@ $$;
 -- Regalos vacíos que se abren en las próximas 24 h, de calendarios con avisos activados
 -- y que no están abandonados (tienen al menos un regalo lleno).
 create or replace function public.gifts_to_fill()
-returns table(gift_id uuid, position int, unlock_at timestamptz, calendar_id uuid, gift_code text, title text, to_name text, timezone text, owner_id uuid, recovery_email text)
+returns table(gift_id uuid, "position" int, unlock_at timestamptz, calendar_id uuid, gift_code text, title text, to_name text, timezone text, owner_id uuid, recovery_email text)
 language sql
 security definer
 set search_path to 'public'
