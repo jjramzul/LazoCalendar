@@ -48,7 +48,7 @@ export default function Respuestas({ code }: { code: string }) {
     );
 
   const now = new Date(a.server_now).getTime();
-  const withData = a.gifts.filter((g) => g.reactions.length > 0 || (g.quiz_results?.length ?? 0) > 0);
+  const withData = a.gifts.filter((g) => g.reactions.length > 0 || (g.quiz_results?.length ?? 0) > 0).sort((x, y) => y.position - x.position);
   const nReact = a.gifts.reduce((n, g) => n + g.reactions.filter((r) => r.icon !== "reply" && !r.media).length, 0);
   const nFiles = a.gifts.reduce((n, g) => n + g.reactions.filter((r) => r.icon === "reply").length, 0);
   const nQuiz = a.gifts.reduce((n, g) => n + (g.quiz_results?.length ?? 0), 0);

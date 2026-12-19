@@ -91,7 +91,7 @@ export async function addReaction(code: string, position: number, icon: string, 
 
 const REPLY_ERR: Record<string, string> = {
   empty: "Escribe tu respuesta antes de enviarla.",
-  too_long: "Tu respuesta es muy larga (máx. 500 letras).",
+  too_long: "Tu respuesta es muy larga (máx. 5.000 letras).",
   too_many: "Ya enviaste varias respuestas a este reto.",
   bad_media: "No pude validar el archivo. Vuelve a elegirlo e inténtalo otra vez.",
   not_open: "Abre el regalo primero.",

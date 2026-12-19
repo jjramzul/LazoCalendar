@@ -1,0 +1,11 @@
+.rec{width:100%;height:58px;border-radius:29px;border:0;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.rec:disabled{opacity:.6;cursor:default}
+.box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:26px;border:1.5px solid rgba(255,120,100,.6);background:rgba(255,255,255,.08)}
+.dot{width:14px;height:14px;border-radius:50%;background:#ff4d3d;animation:pulse 1s ease-in-out infinite}
+.time{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.time small{opacity:.6;font-weight:600;font-size:14px}
+.stop{margin-left:auto;height:44px;padding:0 18px;border-radius:22px;border:0;background:#d13222;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+.cancel{height:44px;padding:0 14px;border-radius:22px;border:1.5px solid rgba(255,255,255,.3);background:transparent;color:var(--cream);font-weight:700;font-size:15px;cursor:pointer}
+.err{margin:8px 6px 0;font-size:14px;color:#ff9a8a;font-weight:700}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){.dot{animation:none}}

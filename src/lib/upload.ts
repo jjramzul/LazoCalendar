@@ -1,11 +1,13 @@
 import { supabase } from "./supabase";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_AUDIO = 2 * 1024 * 1024; // ≈ 2 min de nota de voz
+const MAX_AUDIO_SECONDS = 180;
 
 const UPLOAD_ERR: Record<string, string> = {
   quota: "Llegaste al límite de archivos de este calendario (80 archivos o 60 MB).",
   rate: "Estás subiendo muy rápido. Espera un rato e inténtalo de nuevo.",
-  file_too_big: "El archivo pesa más de 5 MB.",
+  file_too_big: "El archivo es muy pesado (fotos máx. 5 MB, notas de voz máx. 2 MB).",
   bad_type: "Formato no permitido.",
   bad_password: "Contraseña incorrecta.",
   locked: "Demasiados intentos. Espera 15 minutos.",
@@ -28,6 +30,19 @@ async function compressImage(file: File): Promise<Blob> {
   return file;
 }
 
+function audioSeconds(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const a = new Audio();
+    const done = (v: number | null) => { URL.revokeObjectURL(url); resolve(v); };
+    a.preload = "metadata";
+    a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? a.duration : null);
+    a.onerror = () => done(null);
+    setTimeout(() => done(null), 4000);
+    a.src = url;
+  });
+}
+
 /** Sube una foto (comprimida) o un audio al bucket "gifts" y devuelve la ruta. */
 export async function uploadMedia(code: string, password: string, file: File): Promise<{ path?: string; error?: string }> {
   const isImage = file.type.startsWith("image/");
@@ -35,10 +50,14 @@ export async function uploadMedia(code: string, password: string, file: File): P
   if (!isImage && !isAudio) return { error: "Formato no permitido." };
 
   const body: Blob = isImage ? await compressImage(file) : file;
-  if (body.size > MAX_BYTES) return { error: "El archivo pesa más de 5 MB." };
+  if (isAudio) {
+    if (body.size > MAX_AUDIO) return { error: "La nota de voz pesa más de 2 MB (unos 2 minutos). Grábala más corta o comprímela." };
+    const secs = await audioSeconds(file);
+    if (secs !== null && secs > MAX_AUDIO_SECONDS) return { error: "La nota de voz dura más de 3 minutos. Usa una más corta." };
+  } else if (body.size > MAX_BYTES) return { error: "El archivo pesa más de 5 MB." };
 
   const ext = isImage ? "jpg" : (file.name.split(".").pop() || "m4a").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "m4a";
-  const contentType = isImage ? "image/jpeg" : file.type;
+  const contentType = isImage ? "image/jpeg" : (file.type.split(";")[0] || "audio/mp4");
   let path: string;
   try {
     const { data, error: rpcErr } = await supabase.rpc("request_upload", {

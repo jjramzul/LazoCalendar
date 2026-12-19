@@ -106,8 +106,8 @@ export default function RetoReply({ code, day, mode, fromName, demo, previous }:
             <textarea
               className={styles.area}
               value={text}
-              maxLength={500}
-              rows={4}
+              maxLength={5000}
+              rows={6}
               onChange={(e) => setText(e.target.value)}
               placeholder="Escribe aquí tu respuesta…"
               aria-label="Tu respuesta"

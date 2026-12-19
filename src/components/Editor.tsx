@@ -12,6 +12,7 @@ import { mediaUrl } from "@/lib/supabase";
 import { uploadMedia } from "@/lib/upload";
 import { parseVideo } from "@/lib/video";
 import MapEditor from "./MapEditor";
+import VoiceRecorder from "./VoiceRecorder";
 import styles from "./Editor.module.css";
 
 const TYPES: { id: Kind; label: string; icon: string }[] = [
@@ -131,9 +132,14 @@ export default function Editor({ code, day }: { code: string; day: number }) {
 
   async function onFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
+    await addFiles(Array.from(files));
+  }
+
+  async function addFiles(all: File[]) {
+    if (all.length === 0) return;
     setUploading(true);
     setMsg(null);
-    const list = Array.from(files).slice(0, multi ? Math.max(0, 6 - media.length) : 1);
+    const list = all.slice(0, multi ? Math.max(0, 6 - media.length) : 1);
     const added: string[] = [];
     for (const f of list) {
       const r = await uploadMedia(code, getSavedPw(code), f);
@@ -224,8 +230,8 @@ export default function Editor({ code, day }: { code: string; day: number }) {
     }
   }
 
-  const uploadTitle = kind === "audio" ? "Sube una nota de voz" : multi ? "Sube tus fotos" : "Sube una foto";
-  const uploadHint = kind === "audio" ? "MP3 o M4A · máx. 5 MB" : "JPG o PNG · máx. 5 MB cada una";
+  const uploadTitle = kind === "audio" ? "O sube un archivo de audio" : multi ? "Sube tus fotos" : "Sube una foto";
+  const uploadHint = kind === "audio" ? "MP3 o M4A · máx. 2 MB (unos 2 min)" : "JPG o PNG · máx. 5 MB cada una";
 
   return (
     <main className={styles.page} data-bg="dark">
@@ -338,6 +344,11 @@ export default function Editor({ code, day }: { code: string; day: number }) {
       {showUpload && (
         <div style={{ marginTop: 14 }}>
           <input ref={file} type="file" hidden multiple={multi} accept={kind === "audio" ? "audio/mpeg,audio/mp4,audio/x-m4a,audio/m4a,audio/aac,audio/wav,audio/webm" : "image/jpeg,image/png,image/webp"} onChange={(e) => void onFiles(e.target.files)} />
+          {kind === "audio" && (
+            <div style={{ marginBottom: 12 }}>
+              <VoiceRecorder disabled={uploading} onRecorded={(f) => void addFiles([f])} />
+            </div>
+          )}
           <button type="button" className={styles.drop} onClick={() => file.current?.click()} disabled={uploading}>
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFE3CF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
             <span className={styles.dropT}>{uploading ? "Subiendo…" : uploadTitle}</span>
