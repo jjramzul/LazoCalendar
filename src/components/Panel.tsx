@@ -11,6 +11,7 @@ import { storageUrl } from "@/lib/supabase";
 import Banner from "./Banner";
 import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
+import CreatorOpinion, { type OpinionTrigger } from "./CreatorOpinion";
 import styles from "./Panel.module.css";
 
 export const isFilled = (g: AdminGift) => {
@@ -58,6 +59,7 @@ export default function Panel({ code }: { code: string }) {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [all, setAll] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
   const [dupNote, setDupNote] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => { try { setDupNote(!!localStorage.getItem(`lazo:dupnote:${code}`)); } catch { /* nada */ } }, 0);
@@ -112,6 +114,7 @@ export default function Panel({ code }: { code: string }) {
   const typeLabel = a.type === "adviento" ? "Adviento" : a.type === "cumpleanos" ? "Cumpleaños" : "Personalizado";
   const nResp = a.gifts.reduce((n, g) => n + g.reactions.length + (g.quiz_results?.length ?? 0), 0);
   const rows = all ? a.gifts : a.gifts.slice(0, 5);
+  const opinion: OpinionTrigger | null = shared ? "share" : a.activity.some((x) => x.type === "reaction") ? "reaction" : null;
 
   async function copy() {
     let ok = false;
@@ -132,6 +135,7 @@ export default function Panel({ code }: { code: string }) {
     }
     if (ok) {
       setCopied(true);
+      setShared(true);
       setTimeout(() => setCopied(false), 1800);
     }
   }
@@ -202,6 +206,7 @@ export default function Panel({ code }: { code: string }) {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Publicado
         </span>
       </div>
+      <CreatorOpinion code={a.gift_code} password={a.is_owner ? null : getSavedPw(code)} trigger={opinion} />
 
       {editTitle ? (
         <form className={styles.pwForm} onSubmit={saveTitle} style={{ marginTop: 18 }}>

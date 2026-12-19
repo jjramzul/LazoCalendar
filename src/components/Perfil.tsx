@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
 import Banner from "./Banner";
 import ParaQuienMas from "./ParaQuienMas";
+import CreatorOpinion from "./CreatorOpinion";
 import { setIntent } from "@/lib/intent";
 import crear from "./Crear.module.css";
 import styles from "./Perfil.module.css";
@@ -47,6 +48,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState("");
   const [note, setNote] = useState<{ code: string; text: string } | null>(null);
+  const [sharedCode, setSharedCode] = useState("");
   async function copyLink(url: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(url);
@@ -74,6 +76,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: c.title, text: "Te preparé un calendario de regalos. Ábrelo aquí:", url });
+        setSharedCode(c.gift_code);
         return;
       } catch (e) {
         const name = e instanceof Error ? e.name : "error";
@@ -83,6 +86,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
     }
     if (await copyLink(url)) {
       setCopied(c.gift_code);
+      setSharedCode(c.gift_code);
       setTimeout(() => { setCopied(""); setNote(null); }, 4000);
     } else {
       window.prompt("Copia este link:", url);
@@ -131,6 +135,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
 
   return (
     <main className={crear.page} data-bg="dark">
+      {sharedCode && <CreatorOpinion code={sharedCode} password={null} trigger="share" />}
       <div className={crear.head}>
         <Link href="/" className={crear.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>

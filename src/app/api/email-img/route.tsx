@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   try {
     d = JSON.parse(u.searchParams.get("j") ?? "{}");
   } catch {}
-  const th: Theme = k === "receipt" ? "peach" : k === "reminder" ? "green" : "red";
+  const th: Theme = k === "receipt" ? "peach" : k === "reminder" || k === "fill" ? "green" : "red";
   const c = T[th];
 
   const [f4, f7] = await Promise.all(
@@ -132,6 +132,29 @@ export async function GET(req: Request) {
             <div key={i} style={{ display: "flex", justifyContent: "center" }}>{n}</div>
           ))}
         </div>
+      </div>
+    );
+  } else if (k === "fill") {
+    const cal = cut(d.calTitle, 80);
+    const who = cut(d.who, 60);
+    const days = (Array.isArray(d.days) ? d.days : []).slice(0, 4) as { pos: number; when: string }[];
+    const one = days.length <= 1;
+    const head = one ? "Mañana se abre un regalo vacío" : "Mañana se abren regalos vacíos";
+    const intro = `En “${cal}” ${one ? "hay un regalo que todavía no tiene nada" : "hay regalos que todavía no tienen nada"}. ${one ? "Llénalo" : "Llénalos"} a tiempo para que ${who} no encuentre una caja vacía.`;
+    height = 60 + 70 + lines(intro, 48) * 58 + 30 + days.length * 110 + 40 + 100 + 20;
+    el = (
+      <div style={{ ...root, height }}>
+        <div style={{ display: "flex", fontSize: 26, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", marginTop: 20 }}>{head}</div>
+        <div style={{ display: "flex", fontSize: 36, lineHeight: 1.5, marginTop: 20 }}>{intro}</div>
+        <div style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: 30, background: c.card, borderRadius: 30, padding: "10px 40px" }}>
+          {days.map((x, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "26px 0", borderBottom: i < days.length - 1 ? `3px solid ${c.line}` : "none", fontSize: 34 }}>
+              <div style={{ display: "flex", fontWeight: 700 }}>{`Día ${cut(x.pos, 4)}`}</div>
+              <div style={{ display: "flex" }}>{`Se abre el ${cut(x.when, 40)}`}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", marginTop: 40, padding: "22px 60px", borderRadius: 999, background: "#ffffff", color: "#0f6b3f", fontSize: 38, fontWeight: 700 }}>{one ? "Llenar el regalo" : "Llenar los regalos"}</div>
       </div>
     );
   } else {

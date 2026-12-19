@@ -71,3 +71,16 @@ export function reminder(S, d) {
   ];
   return wrap(S, { title: "Tu calendario de Lazo está esperando", pre: `Solo falta mandarle el link a ${d.who}`, rows });
 }
+
+// ---------- 4) Regalo vacío (verde) ----------
+// d: { calTitle, who, days: [{ pos, when }], link }
+export function fillReminder(S, d) {
+  const n = d.days.length;
+  const which = n === 1 ? `el regalo del día ${d.days[0].pos}` : `los regalos de los días ${d.days.map((x) => x.pos).join(", ")}`;
+  const rows = [
+    pic(S, "top-green.jpg", "Lazo", S, "green"),
+    pic(S, bodyImg(S, "fill", { calTitle: d.calTitle, who: d.who, days: d.days }), `Mañana se abre ${which} de “${d.calTitle}” y todavía está vacío. ${n === 1 ? "Llénalo" : "Llénalos"} a tiempo para que ${d.who} no encuentre una caja vacía.`, d.link, "green"),
+    foot(`Recibes este aviso porque activaste las notificaciones al crear el calendario “${esc(d.calTitle)}” en tulazo.me.`),
+  ];
+  return wrap(S, { title: "Un regalo de tu calendario está vacío", pre: `Se abre pronto y aún no tiene nada. Llénalo a tiempo.`, rows });
+}
