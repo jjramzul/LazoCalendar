@@ -1,5 +1,6 @@
 "use client";
 
+import StepsBar from "./StepsBar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -83,6 +84,10 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  // Al abrir, siempre arriba (si venías de una pantalla larga, no heredes su desplazamiento).
+  useEffect(() => {
+    if (true) { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
+  }, [done]);
   const [copied, setCopied] = useState(false);
   const [tplId, setTplId] = useState<string | null>(null);
   const [dupSrc, setDupSrc] = useState<MyCalendar | null>(null);
@@ -171,6 +176,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
     };
     return (
       <main className={styles.page} data-bg="dark">
+        <StepsBar at={1} />
         <h1 className={styles.h1}>¡Listo!</h1>
         <p className={styles.lead}>Tu calendario está creado. Este es el código que le das a quien lo recibe:</p>
         <div className={styles.codeCard}>
@@ -195,6 +201,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
         </Link>
         <h1 className={styles.h1}>Crea tu calendario</h1>
       </div>
+      <StepsBar at={0} />
 
       <form onSubmit={submit} noValidate>
         {tpl && <p className={styles.hint} style={{ marginTop: 0 }}>Plantilla “{tpl.label}”: al crear, se cargan {tpl.gifts.length} regalos sugeridos que luego puedes editar. <button type="button" className={styles.linkBtn} onClick={() => { setTplId(null); clearIntent(); }}>Quitar plantilla</button></p>}

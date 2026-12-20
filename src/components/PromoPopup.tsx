@@ -7,6 +7,7 @@ import { getPromo, money, type Promo } from "@/lib/api";
 import { promoEnd, promoHoursLeft, promoKey } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import styles from "./PromoPopup.module.css";
+import { WRAPPED_POPUP_KEY } from "./WrappedPopup";
 
 // Solo sale en estas páginas (inicio, perfil y el panel de edición del calendario; nunca en la vista del destinatario
 // ni en el pago) y una sola vez por navegador.
@@ -22,6 +23,8 @@ export default function PromoPopup() {
 
   useEffect(() => {
     if (!showOn(path)) return;
+    // Si el anuncio del Wrapped aún no se ha visto, sale primero ese; esta oferta espera a la próxima visita.
+    try { if (!localStorage.getItem(WRAPPED_POPUP_KEY) && (path === "/" || path === "/perfil")) return; } catch { /* nada */ }
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     void getPromo().then((p) => {

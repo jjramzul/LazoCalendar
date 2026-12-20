@@ -82,16 +82,5 @@ html:has([data-bg="green"]) {
   background: #07331f;
 }
 
-/* Banda de arriba: del mismo color que la barra de estado de iOS, con fundido hacia el contenido,
-   para que no se note ningún corte entre la barra y la página. */
-body::before {
-  content: "";
-  position: fixed;
-  z-index: 1000;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(env(safe-area-inset-top) + 28px);
-  pointer-events: none;
-  background: linear-gradient(to bottom, #231612 0, #231612 calc(100% - 28px), rgba(35, 22, 18, 0) 100%);
-}
+/* Se quitó la banda fija de arriba (body::before, color sólido #231612 con fundido): al bajar se veía como una raya
+   oscura sobre los fondos rojos, justo bajo la barra de estado. */

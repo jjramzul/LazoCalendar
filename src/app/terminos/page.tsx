@@ -8,14 +8,14 @@ export const viewport: Viewport = { themeColor: "#231612" };
 
 export default function Page() {
   return (
-    <LegalPage title="Términos de uso" updated="2 de diciembre de 2026">
+    <LegalPage title="Términos de uso" updated="20 de diciembre de 2026">
       <p>Al crear una cuenta, comprar o usar Lazo aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</p>
 
       <h2>Quién vende</h2>
       <p>Lazo (tulazo.me) lo ofrece {SELLER.name}, persona natural no responsable del impuesto sobre las ventas (IVA), identificado con {SELLER.id}. Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Correo: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
 
       <h2>El servicio</h2>
-      <p>Lazo permite crear calendarios de regalos digitales (adviento, cumpleaños o fechas especiales) y compartirlos con otra persona, que los abre día a día con un código o un enlace, sin necesidad de cuenta.</p>
+      <p>Lazo permite crear calendarios de regalos digitales (adviento, cumpleaños o fechas especiales) y compartirlos con otra persona, que los abre día a día con un código o un enlace, sin necesidad de cuenta. También permite crear un Wrapped: una historia con el año de dos personas, que se comparte con un enlace privado.</p>
 
       <h2>Tu cuenta</h2>
       <ul>
@@ -30,8 +30,17 @@ export default function Page() {
         <li><b>Precio:</b> el precio está en dólares (US$) y lo ves antes de pagar. Como no somos responsables de IVA, no se cobra IVA adicional.</li>
         <li><b>Cómo se cobra:</b> el pago se procesa con tarjeta (Visa, Mastercard o American Express) a través de Wompi, y se cobra en pesos colombianos (COP). Convertimos el precio con la TRM del día más un pequeño margen cambiario (hoy 2 %). El valor exacto en pesos y la tasa aplicada se muestran antes de confirmar. Tu banco puede mostrar el cargo en tu moneda y aplicar sus propias comisiones.</li>
         <li><b>Entrega:</b> cuando el pago se aprueba, el cupo aparece de inmediato en tu cuenta y recibes un comprobante por correo. Ese comprobante no es una factura electrónica.</li>
-        <li><b>Cupones:</b> los cupones de descuento tienen las condiciones indicadas al entregarlos, no se acumulan y no se pagan en dinero.</li>
-        <li><b>Datos de la tarjeta:</b> van directo a Wompi. Lazo no los recibe ni los guarda.</li>
+        <li><b>Cupones y promociones:</b> los cupones de descuento valen para calendarios adicionales y para el Wrapped, tienen las condiciones indicadas al entregarlos, no se acumulan y no se pagan en dinero. Los cupones no se suman a las promociones: se aplica el mayor descuento.</li>
+        <li><b>Datos de pago:</b> los de tu tarjeta van directo a Wompi. Lazo no los recibe ni los guarda.</li>
+      </ul>
+
+      <h2>Wrapped</h2>
+      <ul>
+        <li><b>Qué compras:</b> el desbloqueo de un Wrapped que armaste, con su enlace privado y la imagen para compartir. Es un pago único por Wrapped, sin suscripción. No incluye un cupo de calendario. El precio y los medios de pago se muestran antes de pagar.</li>
+        <li><b>Vista previa:</b> puedes armar y ver tu Wrapped gratis. Antes de pagar, la vista previa tiene marca de agua y oculta tus textos íntimos; al pagar se muestra completo.</li>
+        <li><b>Enlace privado:</b> quien tenga el enlace puede ver tu Wrapped sin cuenta. Compártelo solo con la persona a quien va dirigido; si se lo pasan a otros, no podemos controlarlo.</li>
+        <li><b>Fotos, audio, video y canciones:</b> puedes subir fotos y una carta en audio o video (hasta 25 MB por archivo), y agregar canciones con un enlace de Spotify o YouTube. Declaras que tienes derecho a usar ese contenido. La reproducción de las canciones depende de Spotify o YouTube y de sus condiciones (por ejemplo, Spotify puede reproducir solo un fragmento a quien no tenga sesión iniciada).</li>
+        <li><b>Tu responsabilidad:</b> al usar un chat de WhatsApp declaras que eres parte de esa conversación y que entiendes que tiene mensajes de otra persona. Eres responsable de lo que decidas incluir en el Wrapped, y aplican las mismas reglas de <i>uso no permitido</i> de más abajo. No subimos ni guardamos tu chat completo; mira la <Link href="/privacidad">Política de privacidad</Link>.</li>
       </ul>
 
       <h2>Reembolsos y derecho de retracto</h2>
@@ -39,7 +48,7 @@ export default function Page() {
         <li>Puedes pedir el reembolso total de tu compra dentro de los <b>5 días hábiles</b> siguientes al pago, sin dar explicaciones y aunque ya hayas usado el cupo. Es el derecho de retracto del Estatuto del Consumidor (Ley 1480 de 2011) y lo respetamos aunque el servicio empiece de inmediato.</li>
         <li>Para pedirlo escribe a <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a> desde el correo de tu cuenta, con el número del comprobante.</li>
         <li>Devolvemos todo lo pagado, sin descuentos ni retenciones, por el mismo medio de pago y a más tardar en 30 días calendario desde tu solicitud. Se reembolsa el valor cobrado en pesos; el banco puede tardar unos días en reflejarlo y la conversión a tu moneda es la de tu banco.</li>
-        <li>Al reembolsar, el cupo se retira de tu cuenta. Si ya lo usaste para crear un calendario, ese calendario se desactiva.</li>
+        <li>Al reembolsar, el cupo se retira de tu cuenta. Si ya lo usaste para crear un calendario, ese calendario se desactiva. Si lo reembolsado es un Wrapped, su enlace privado deja de funcionar.</li>
         <li>Si te cobramos dos veces o por error, te devolvemos el cobro de más en cualquier momento.</li>
       </ul>
 

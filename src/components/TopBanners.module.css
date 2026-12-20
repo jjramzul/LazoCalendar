@@ -1,0 +1,16 @@
+.bar{position:relative;z-index:40;height:36px;overflow:hidden;background:linear-gradient(90deg,#8f1d17,#cf3520 50%,#8f1d17);color:#fff1e3;font-family:var(--body);transition:height .3s ease,opacity .3s ease}
+.gone{height:0;opacity:0;pointer-events:none}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;text-decoration:none;color:inherit;font-size:13px;font-weight:600;white-space:nowrap;min-width:0;visibility:hidden}
+.on{visibility:visible;animation:in .9s ease both}
+.first{animation:none}
+.out{visibility:visible;animation:out .9s ease both}
+@keyframes in{from{transform:translateY(-100%)}to{transform:none}}
+@keyframes out{from{transform:none;opacity:1}to{transform:translateY(100%);opacity:0}}
+.slide b{color:#ffd98a}
+.go{background:#ffd98a;color:#3a1a12;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:800}
+.dots{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:4px;z-index:2}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,241,227,.4)}
+.dots i[data-on=true]{background:#ffd98a}
+@media (prefers-reduced-motion:reduce){.on,.out{animation:none}}
+@media (max-width:360px){.slide{font-size:12px}}
+.slide span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}

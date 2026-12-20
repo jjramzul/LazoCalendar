@@ -10,6 +10,8 @@ import "@fontsource/baloo-2/800.css";
 import "./globals.css";
 import PromoPopup from "@/components/PromoPopup";
 import ConsentSync from "@/components/ConsentSync";
+import TopBanners from "@/components/TopBanners";
+import WrappedPopup from "@/components/WrappedPopup";
 
 export const metadata: Metadata = {
   title: "Lazo — regalos que se abren día a día",
@@ -29,8 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es">
       <body>
+        <Suspense fallback={null}>
+          <TopBanners />
+        </Suspense>
         {children}
         <Suspense fallback={null}>
+          <WrappedPopup />
           <PromoPopup />
           <ConsentSync />
         </Suspense>

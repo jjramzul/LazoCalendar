@@ -1,0 +1,7 @@
+/* Lo demás (resumen, tarjeta, cupón, botones) usa los mismos estilos que el pago de los calendarios. */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.tabs button{height:48px;border-radius:18px;border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:var(--cream);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--gold);color:#3a0f0d;border-color:var(--gold)}
+.tabs button:disabled{opacity:.6}
+.sel{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,rgba(255,241,227,.7) 50%),linear-gradient(135deg,rgba(255,241,227,.7) 50%,transparent 50%);background-position:calc(100% - 22px) 25px,calc(100% - 16px) 25px;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px!important}
+.sel option{color:#231612}

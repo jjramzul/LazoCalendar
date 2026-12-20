@@ -99,6 +99,13 @@ export default function Home() {
         <Link href="/crear" className={styles.create}>
           Crea tu propio calendario de regalos
         </Link>
+        <Link href="/wrapped" className={styles.wrapCard}>
+          <img src="/3d/star.png" alt="" />
+          <span>
+            <b>Cierra el año con el Wrapped de esa persona especial</b>
+            <small>Todo lo que vivieron este año, en una historia</small>
+          </span>
+        </Link>
         <p className={styles.legal}>
           <Link href="/terminos">Términos</Link> · <Link href="/privacidad">Privacidad</Link>
         </p>

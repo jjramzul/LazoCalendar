@@ -1,5 +1,6 @@
 "use client";
 
+import StepsBar from "./StepsBar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -57,6 +58,10 @@ export default function Panel({ code }: { code: string }) {
   const router = useRouter();
   const [a, setA] = useState<Admin | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  // Al abrir, siempre arriba (si venías de una pantalla larga, no heredes su desplazamiento).
+  useEffect(() => {
+    if (state === "ok") { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
+  }, [state]);
   const [all, setAll] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
@@ -206,6 +211,7 @@ export default function Panel({ code }: { code: string }) {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Publicado
         </span>
       </div>
+      <StepsBar at={ready >= a.gift_count ? 2 : 1} />
       <CreatorOpinion code={a.gift_code} password={a.is_owner ? null : getSavedPw(code)} trigger={opinion} />
 
       {editTitle ? (

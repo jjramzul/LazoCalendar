@@ -8,6 +8,8 @@ import { adventLeft, promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { supabase } from "@/lib/supabase";
 import { AuthScreen } from "./Auth";
+import { Loading } from "@/components/wrapped/Warm";
+import PaidPopup from "@/components/wrapped/PaidPopup";
 import crear from "./Crear.module.css";
 import styles from "./Comprar.module.css";
 
@@ -171,19 +173,19 @@ function Checkout() {
   if (done !== null) {
     return (
       <main className={crear.page} data-bg="dark">
-        <div className={crear.head}>
-          <Back href="/perfil" />
-          <h1 className={crear.h1}>¡Calendario añadido!</h1>
-        </div>
-        <p className={crear.lead}>
-          {done === 0 ? "Tu cupón cubrió el 100%, no se cobró nada." : "Pago aprobado. El recibo llega a tu correo."} Ya puedes crear tu nuevo calendario.
-        </p>
-        <Link href="/crear" className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 24 }}>Crear mi calendario</Link>
-        <Link href="/perfil" className={crear.secondary}>Volver al perfil</Link>
+        <PaidPopup
+          title="¡Calendario añadido!"
+          text={`${done === 0 ? "Tu cupón cubrió el 100%, no se cobró nada." : "Pago aprobado. El recibo llega a tu correo."} Ya puedes crear tu nuevo calendario y llenarlo de detalles para esa persona.`}
+          cta="Crear mi calendario"
+          href="/crear"
+          backText="Volver al perfil"
+          backHref="/perfil"
+        />
       </main>
     );
   }
 
+  if (!quote && !err) return <Loading text="Preparando tu pago…" />;
   const free = quote?.final === 0;
   const applied = !!quote?.coupon;
   const effRate = quote && quote.final > 0 ? Math.round(quote.cop / (quote.final / 100)) : 0;
@@ -328,7 +330,7 @@ export default function Comprar() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSess(s));
     return () => data.subscription.unsubscribe();
   }, []);
-  if (sess === undefined) return <main className={crear.page} data-bg="dark" aria-busy="true" />;
+  if (sess === undefined) return <Loading text="Preparando tu pago…" />;
   if (!sess) return <AuthScreen redirect="/comprar" title="Entra para continuar" />;
   return <Checkout />;
 }

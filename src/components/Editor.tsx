@@ -1,5 +1,6 @@
 "use client";
 
+import StepsBar from "./StepsBar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -33,6 +34,10 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   const [a, setA] = useState<Admin | null>(null);
   const [g, setG] = useState<AdminGift | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "error" | "missing">("loading");
+  // Al abrir, siempre arriba (si venías de una pantalla larga, no heredes su desplazamiento).
+  useEffect(() => {
+    if (state === "ok") { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
+  }, [state]);
 
   const [kind, setKind] = useState<Kind>("texto");
   const [title, setTitle] = useState("");
@@ -243,6 +248,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         <span style={{ width: 44 }} />
       </div>
 
+      <StepsBar at={1} />
       <h1 className={styles.h1}>¿Qué le regalas?</h1>
 
       <div className={styles.lock}>

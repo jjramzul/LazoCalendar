@@ -213,3 +213,9 @@
 .slide{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;pointer-events:none;transition:grid-template-rows .3s ease,opacity .25s ease,visibility 0s linear .3s}
 .slideIn{min-height:0;overflow:hidden}
 .slideOn{grid-template-rows:1fr;opacity:1;visibility:visible;pointer-events:auto;transition:grid-template-rows .3s ease,opacity .3s ease .05s,visibility 0s}
+
+.wrapCard{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 16px;border-radius:20px;text-decoration:none;color:#fff1e3;background:linear-gradient(135deg,#4a1a2c,#8f1d3a 60%,#cf3520);border:1px solid rgba(255,217,138,.45);box-shadow:0 10px 30px rgba(207,53,32,.28)}
+.wrapCard img{width:44px;height:44px;object-fit:contain;flex:none}
+.wrapCard span{display:flex;flex-direction:column;text-align:left}
+.wrapCard b{font-size:16px;line-height:1.15}
+.wrapCard small{font-size:12px;opacity:.8;line-height:1.2}

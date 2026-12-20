@@ -5,7 +5,7 @@
 .mail{margin-top:2px;font-size:14px;color:rgba(255,241,227,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nameForm{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .nameForm input{flex:1 1 100%}
-.stats{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{margin-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .stats div{border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
 .stats b{font-family:var(--display);font-size:30px;line-height:1}
 .stats span{font-size:12px;opacity:.85}

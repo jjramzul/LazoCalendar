@@ -10,6 +10,8 @@ import { AccountFooter, AuthScreen } from "./Auth";
 import Banner from "./Banner";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion from "./CreatorOpinion";
+import MisWrapped from "./wrapped/MisWrapped";
+import { listMyWraps } from "@/lib/wrapped/api";
 import { setIntent } from "@/lib/intent";
 import crear from "./Crear.module.css";
 import styles from "./Perfil.module.css";
@@ -97,6 +99,12 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const [err, setErr] = useState("");
   const email = sess.user.email ?? "";
   const list = info?.calendars ?? [];
+  const [wrapCount, setWrapCount] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void listMyWraps().then((r) => { if (alive) setWrapCount(r.data?.wraps.length ?? 0); });
+    return () => { alive = false; };
+  }, []);
   const max = info?.max ?? 1;
   const full = !!info && list.length >= max;
   const [mk, setMk] = useState<boolean | null>(null);
@@ -165,8 +173,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
 
       <div className={styles.stats}>
         <div><b>{info ? list.length : "–"}</b><span>{list.length === 1 ? "calendario" : "calendarios"}</span></div>
-        <div><b>{info ? list.reduce((a, c) => a + c.gift_count, 0) : "–"}</b><span>regalos</span></div>
-        <div><b>{info ? `${list.length}/${max}` : "–"}</b><span>cupos usados</span></div>
+        <div><b>{wrapCount ?? "–"}</b><span>{wrapCount === 1 ? "wrapped" : "wrappeds"}</span></div>
       </div>
 
       <h2 className={styles.h2}>Mis calendarios</h2>
@@ -209,12 +216,15 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
         </div>
       ))}
 
-      <Link href={full ? "/comprar" : "/crear"} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+      {info && <p className={crear.hint} style={{ textAlign: "center", margin: "16px 0 0" }}>{max} {max === 1 ? "calendario comprado" : "calendarios comprados"} · {list.length} {list.length === 1 ? "usado" : "usados"}</p>}
+      <Link href={full ? "/comprar" : "/crear"} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 8 }}>
         {full ? "Añadir otro calendario" : "Crear calendario"}
       </Link>
       {!full && (
         <Link href="/comprar" className={crear.secondary}>Comprar otro calendario</Link>
       )}
+
+      {info && <MisWrapped />}
 
       {info && list.length > 0 && <><Banner place="perfil" /><ParaQuienMas place="perfil" /></>}
 

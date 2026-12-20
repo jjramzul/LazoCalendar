@@ -1,0 +1,29 @@
+.box{width:min(100%,420px);margin:0 auto;padding:22px 18px 40px;color:#fff1e3;font-family:var(--body)}
+.h{font-family:var(--display);font-size:32px;margin:0 0 4px}
+.price{font-size:15px;opacity:.85;margin:0 0 14px}
+.price b{font-size:22px;color:#ffd98a}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;background:rgba(255,241,227,.08);border:1px solid rgba(255,241,227,.2);color:#fff1e3;border-radius:12px;padding:9px 4px;font:600 14px var(--body);cursor:pointer}
+.tabs button[aria-pressed=true]{background:#ffd98a;color:#231612;border-color:#ffd98a}
+.f{display:flex;flex-direction:column;gap:8px}
+.f input,.f select{background:rgba(255,241,227,.08);border:1px solid rgba(255,241,227,.2);border-radius:12px;padding:12px;color:#fff1e3;font:16px var(--body);width:100%}
+.f select option{color:#231612}
+.row{display:flex;gap:8px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;opacity:.85}
+.chk a{color:#ffd98a}
+.btn{background:#cf3520;color:#fff;border:0;border-radius:999px;padding:14px;font:700 16px var(--body);cursor:pointer;margin-top:6px}
+.btn:disabled{opacity:.55}
+.err{color:#ffb4a6;font-size:13.5px}
+.note{font-size:12px;opacity:.65}
+.ok{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.link{background:rgba(255,241,227,.08);border:1px solid rgba(255,241,227,.2);border-radius:12px;padding:10px 12px;font-size:14px;word-break:break-all;width:100%}
+.ghost{background:rgba(255,241,227,.1);color:#fff1e3;border:1px solid rgba(255,241,227,.25);border-radius:999px;padding:10px 20px;font:600 14px var(--body);cursor:pointer;text-decoration:none;display:inline-block}
+.frame{border:0;width:100%;height:1px}
+
+.coupon{border:1px solid rgba(255,241,227,.18);border-radius:14px;background:rgba(255,241,227,.06);padding:2px 12px 10px}
+.couponToggle{width:100%;min-height:42px;background:none;border:0;color:inherit;font:700 14px var(--body);text-align:left;cursor:pointer;padding:0}
+.couponToggle:disabled{cursor:default}
+.couponRow{display:flex;gap:8px;align-items:center}
+.couponRow input{flex:1;min-width:0;letter-spacing:.08em}
+.couponRow button{flex:none;height:44px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(255,241,227,.3);background:rgba(255,241,227,.1);color:inherit;font:700 14px var(--body);cursor:pointer}
+.couponRow button:disabled{opacity:.5}
