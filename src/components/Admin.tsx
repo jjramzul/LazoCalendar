@@ -406,74 +406,6 @@ function Promos() {
   );
 }
 
-function MetricsView() {
-  const [days, setDays] = useState(30);
-  const [m, setM] = useState<Metrics | null>(null);
-  useEffect(() => {
-    let live = true;
-    void supabase.rpc("admin_metrics", { p_days: days }).then(({ data }) => { if (live) setM(data as Metrics); });
-    return () => { live = false; };
-  }, [days]);
-  return (
-    <>
-      <div className={styles.range}>
-        {[7, 30, 90].map((d) => (
-          <button key={d} className={`${styles.opt} ${days === d ? styles.optOn : ""}`} onClick={() => setDays(d)}>{d} días</button>
-        ))}
-      </div>
-      {!m ? <div className={styles.meta} style={{ marginTop: 14 }}>Cargando…</div> : (
-        <>
-          <div className={styles.grid}>
-            <div className={styles.kpi}><b>{m.paid.n}</b><span>compras en {days} días</span></div>
-            <div className={styles.kpi}><b>{usd(m.paid.cents)}</b><span>ingresos en {days} días</span></div>
-            <div className={styles.kpi}><b>{m.users}</b><span>cuentas · {m.users_marketing} aceptan promos</span></div>
-            <div className={styles.kpi}><b>{m.calendars}</b><span>calendarios · {m.paid_all.n} compras en total</span></div>
-          </div>
-
-          <div className={styles.sec}><h2 className={styles.h2}>Por promoción</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            <table className={styles.table}>
-              <thead><tr><th>Promo</th><th>Compras</th><th>Ingresos</th></tr></thead>
-              <tbody>{m.by_promo.map((p, i) => <tr key={i}><td>{p.name} ({p.percent} %)</td><td>{p.n}</td><td>{usd(p.cents)}</td></tr>)}</tbody>
-            </table>
-          </div>
-
-          <div className={styles.sec}><h2 className={styles.h2}>Embudo</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            {m.events.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Sin eventos en este rango.</div> : (
-              <table className={styles.table}>
-                <thead><tr><th>Qué hicieron</th><th>Veces</th><th>Personas</th></tr></thead>
-                <tbody>
-                  {[...m.events].sort((a, b) => b.n - a.n || b.users - a.users).map((e, i) => {
-                    const l = eventLabel(e);
-                    return (
-                      <tr key={i}>
-                        <td>{l.what}{l.where && <small style={{ display: "block", opacity: 0.65, fontSize: 12, marginTop: 1 }}>{l.where}</small>}</td>
-                        <td>{e.n}</td>
-                        <td>{e.users}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          <div className={styles.sec}><h2 className={styles.h2}>Correos de promo</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            {m.emails.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Aún no se ha enviado ninguno.</div> : (
-              <table className={styles.table}>
-                <thead><tr><th>Campaña</th><th>Enviados</th></tr></thead>
-                <tbody>{m.emails.map((e, i) => <tr key={i}><td>{e.campaign.startsWith("announce-") ? "Anuncio de la promoción" : e.campaign.startsWith("lastcall-") ? "Último llamado de la promoción" : e.campaign}</td><td>{e.n}</td></tr>)}</tbody>
-              </table>
-            )}
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
 type WrapMetrics = {
   total: number; created: number; creators: number; creators_all: number; drafts: number; paid_all: number; paid: number; paid_cohort: number;
   revenue: { n: number; cents: number }; revenue_all: { n: number; cents: number }; free: number;
@@ -485,63 +417,181 @@ type WrapMetrics = {
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)} %` : "—");
 
-function WrappedMetricsView() {
-  const [days, setDays] = useState(30);
-  const [m, setM] = useState<WrapMetrics | null>(null);
-  useEffect(() => {
-    let live = true;
-    void supabase.rpc("admin_wrapped_metrics", { p_days: days }).then(({ data }) => { if (live) setM(data as WrapMetrics); });
-    return () => { live = false; };
-  }, [days]);
+type Scope = "all" | "cal" | "wrap";
+const SCOPES: [Scope, string, React.ReactNode][] = [
+  ["all", "Todo", <path key="a" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />],
+  ["cal", "Calendarios", <path key="b" d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />],
+  ["wrap", "Wrapped", <path key="c" d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1 5.6L12 15.7 7.1 18.4l1-5.6L4 8.9l5.6-.7z" />],
+];
+const RANGES: [number, string][] = [[7, "7 días"], [30, "30 días"], [90, "90 días"], [0, "Histórico"]];
+
+function Kpi({ big, label }: { big: React.ReactNode; label: React.ReactNode }) {
+  return <div className={styles.kpi}><b>{big}</b><span>{label}</span></div>;
+}
+function Block({ title, empty, children }: { title: string; empty?: string; children?: React.ReactNode }) {
   return (
     <>
-      <div className={styles.range}>
-        {[7, 30, 90].map((d) => (
-          <button key={d} className={`${styles.opt} ${days === d ? styles.optOn : ""}`} onClick={() => { setM(null); setDays(d); }}>{d} días</button>
+      <div className={styles.sec}><h2 className={styles.h2}>{title}</h2></div>
+      <div className={`${styles.card} ${styles.pad}`}>
+        {empty ? <div className={styles.hint} style={{ padding: "8px 0" }}>{empty}</div> : children}
+      </div>
+    </>
+  );
+}
+
+function MetricsView() {
+  const [days, setDays] = useState(30); // 0 = todo el histórico
+  const [scope, setScope] = useState<Scope>("all");
+  const [open, setOpen] = useState(false); // filtros plegados por defecto
+  const [m, setM] = useState<Metrics | null>(null);
+  const [w, setW] = useState<WrapMetrics | null>(null);
+  useEffect(() => {
+    let live = true;
+    void Promise.all([supabase.rpc("admin_metrics", { p_days: days || 36500 }), supabase.rpc("admin_wrapped_metrics", { p_days: days || 36500 })]).then(([a, b]) => {
+      if (!live) return;
+      setM(a.data as Metrics);
+      setW(b.data as WrapMetrics);
+    });
+    return () => { live = false; };
+  }, [days]);
+
+  const rl = days ? `en ${days} días` : "en todo el histórico";
+  // admin_metrics cuenta todas las compras; los calendarios son el total menos las de Wrapped.
+  const cal = m && w ? { n: m.paid.n - w.revenue.n, cents: m.paid.cents - w.revenue.cents, nAll: m.paid_all.n - w.revenue_all.n } : null;
+
+  return (
+    <>
+      <div className={styles.fbar}>
+        <button type="button" className={`${styles.fbtn} ${open ? styles.fbtnOn : ""}`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+          Filtros
+          <svg className={styles.fchev} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <span className={styles.fsum}>{SCOPES.find(([k]) => k === scope)?.[1]} · {RANGES.find(([d]) => d === days)?.[1]}</span>
+      </div>
+      {open && <div className={styles.fpanel}>
+      <div className={styles.scopes} role="tablist" aria-label="Qué métricas ver">
+        {SCOPES.map(([k, l, icon]) => (
+          <button key={k} role="tab" aria-selected={scope === k} className={`${styles.scope} ${scope === k ? styles.scopeOn : ""}`} onClick={() => setScope(k)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icon}</svg>
+            {l}
+          </button>
         ))}
       </div>
-      {!m ? <div className={styles.meta} style={{ marginTop: 14 }}>Cargando…</div> : (
+      <div className={styles.period}>
+        <span className={styles.periodLbl}>Periodo</span>
+        <div className={styles.pseg} role="tablist" aria-label="Periodo">
+          {RANGES.map(([d, l]) => (
+            <button key={d} role="tab" aria-selected={days === d} className={days === d ? styles.pOn : ""} onClick={() => { setM(null); setW(null); setDays(d); }}>{l}</button>
+          ))}
+        </div>
+      </div>
+      </div>}
+      {!m || !w || !cal ? <div className={styles.meta} style={{ marginTop: 14 }}>Cargando…</div> : (
         <>
-          <div className={styles.grid}>
-            <div className={styles.kpi}><b>{m.created}</b><span>Wrapped creados en {days} días · {m.creators} {m.creators === 1 ? "persona" : "personas"}</span></div>
-            <div className={styles.kpi}><b>{m.paid}</b><span>pagados en {days} días{m.free ? ` · ${m.free} gratis con cupón` : ""}</span></div>
-            <div className={styles.kpi}><b>{usd(m.revenue.cents)}</b><span>ingresos en {days} días · {usd(m.revenue_all.cents)} en total</span></div>
-            <div className={styles.kpi}><b>{pct(m.paid_cohort, m.created)}</b><span>de los creados ya pagó</span></div>
-            <div className={styles.kpi}><b>{m.drafts}</b><span>borradores sin compartir · {m.total} Wrapped en total</span></div>
-            <div className={styles.kpi}><b>{m.opens}</b><span>aperturas en {days} días · {m.opened_wraps} {m.opened_wraps === 1 ? "Wrapped abierto" : "Wrapped abiertos"}</span></div>
-          </div>
+          {scope === "all" && (
+            <>
+              <div className={styles.grid}>
+                <Kpi big={usd(m.paid.cents)} label={`ingresos ${rl}`} />
+                <Kpi big={m.paid.n} label={`compras ${rl}`} />
+                <Kpi big={m.users} label={`cuentas · ${m.users_marketing} aceptan promos`} />
+                <Kpi big={usd(m.paid_all.cents)} label={`ingresos en total · ${m.paid_all.n} compras`} />
+              </div>
+              <Block title="Por producto">
+                <table className={styles.table}>
+                  <thead><tr><th>Producto</th><th>Compras</th><th>Ingresos</th></tr></thead>
+                  <tbody>
+                    <tr><td>Calendarios</td><td>{cal.n}</td><td>{usd(cal.cents)}</td></tr>
+                    <tr><td>Wrapped</td><td>{w.revenue.n}</td><td>{usd(w.revenue.cents)}</td></tr>
+                  </tbody>
+                </table>
+              </Block>
+              <Block title="Lo creado">
+                <table className={styles.table}>
+                  <thead><tr><th>Producto</th><th>{days ? `En ${days} días` : "Histórico"}</th><th>En total</th></tr></thead>
+                  <tbody>
+                    <tr><td>Calendarios</td><td>—</td><td>{m.calendars}</td></tr>
+                    <tr><td>Wrapped</td><td>{w.created}</td><td>{w.total}</td></tr>
+                  </tbody>
+                </table>
+              </Block>
+            </>
+          )}
 
-          <div className={styles.sec}><h2 className={styles.h2}>Qué le ponen a su historia</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            <table className={styles.table}>
-              <thead><tr><th>Contenido</th><th>Wrapped</th><th>%</th></tr></thead>
-              <tbody>
-                {([["Usaron el chat", m.content.chat], ["Foto de portada", m.content.photo], ["Canción", m.content.song], ["Momentos", m.content.moments], ["Carta final", m.content.letter]] as [string, number][]).map(([l, n]) => (
-                  <tr key={l}><td>{l}</td><td>{n}</td><td>{pct(n, m.created)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {scope === "cal" && (
+            <>
+              <div className={styles.grid}>
+                <Kpi big={cal.n} label={`compras ${rl}`} />
+                <Kpi big={usd(cal.cents)} label={`ingresos ${rl}`} />
+                <Kpi big={m.calendars} label={`calendarios · ${cal.nAll} compras en total`} />
+                <Kpi big={m.users} label={`cuentas · ${m.users_marketing} aceptan promos`} />
+              </div>
+              <Block title="Por promoción">
+                <table className={styles.table}>
+                  <thead><tr><th>Promo</th><th>Compras</th><th>Ingresos</th></tr></thead>
+                  <tbody>{m.by_promo.map((p, i) => <tr key={i}><td>{p.name} ({p.percent} %)</td><td>{p.n}</td><td>{usd(p.cents)}</td></tr>)}</tbody>
+                </table>
+              </Block>
+              <Block title="Embudo" empty={m.events.length === 0 ? "Sin eventos en este rango." : undefined}>
+                <table className={styles.table}>
+                  <thead><tr><th>Qué hicieron</th><th>Veces</th><th>Personas</th></tr></thead>
+                  <tbody>
+                    {[...m.events].sort((a, b) => b.n - a.n || b.users - a.users).map((e, i) => {
+                      const l = eventLabel(e);
+                      return (
+                        <tr key={i}>
+                          <td>{l.what}{l.where && <small style={{ display: "block", opacity: 0.65, fontSize: 12, marginTop: 1 }}>{l.where}</small>}</td>
+                          <td>{e.n}</td>
+                          <td>{e.users}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </Block>
+              <Block title="Correos de promo" empty={m.emails.length === 0 ? "Aún no se ha enviado ninguno." : undefined}>
+                <table className={styles.table}>
+                  <thead><tr><th>Campaña</th><th>Enviados</th></tr></thead>
+                  <tbody>{m.emails.map((e, i) => <tr key={i}><td>{e.campaign.startsWith("announce-") ? "Anuncio de la promoción" : e.campaign.startsWith("lastcall-") ? "Último llamado de la promoción" : e.campaign}</td><td>{e.n}</td></tr>)}</tbody>
+                </table>
+              </Block>
+            </>
+          )}
 
-          <div className={styles.sec}><h2 className={styles.h2}>Cupones y descuentos</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            {m.by_coupon.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Sin compras en este rango.</div> : (
-              <table className={styles.table}>
-                <thead><tr><th>Cupón</th><th>Compras</th><th>Ingresos</th></tr></thead>
-                <tbody>{m.by_coupon.map((c, i) => <tr key={i}><td>{c.coupon}{c.percent ? ` (${c.percent} %)` : ""}</td><td>{c.n}</td><td>{usd(c.cents)}</td></tr>)}</tbody>
-              </table>
-            )}
-          </div>
-
-          <div className={styles.sec}><h2 className={styles.h2}>Por día</h2></div>
-          <div className={`${styles.card} ${styles.pad}`}>
-            {m.by_day.length === 0 ? <div className={styles.hint} style={{ padding: "8px 0" }}>Sin actividad en este rango.</div> : (
-              <table className={styles.table}>
-                <thead><tr><th>Día</th><th>Creados</th><th>Pagados</th></tr></thead>
-                <tbody>{[...m.by_day].reverse().map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.created}</td><td>{d.paid}</td></tr>)}</tbody>
-              </table>
-            )}
-          </div>
+          {scope === "wrap" && (
+            <>
+              <div className={styles.grid}>
+                <Kpi big={w.created} label={`Wrapped creados ${rl} · ${w.creators} ${w.creators === 1 ? "persona" : "personas"}`} />
+                <Kpi big={w.paid} label={`pagados ${rl}${w.free ? ` · ${w.free} gratis con cupón` : ""}`} />
+                <Kpi big={usd(w.revenue.cents)} label={`ingresos ${rl} · ${usd(w.revenue_all.cents)} en total`} />
+                <Kpi big={pct(w.paid_cohort, w.created)} label="de los creados ya pagó" />
+                <Kpi big={w.drafts} label={`borradores sin compartir · ${w.total} Wrapped en total`} />
+                <Kpi big={w.opens} label={`aperturas ${rl} · ${w.opened_wraps} ${w.opened_wraps === 1 ? "Wrapped abierto" : "Wrapped abiertos"}`} />
+              </div>
+              <Block title="Qué le ponen a su historia">
+                <table className={styles.table}>
+                  <thead><tr><th>Contenido</th><th>Wrapped</th><th>%</th></tr></thead>
+                  <tbody>
+                    {([["Usaron el chat", w.content.chat], ["Foto de portada", w.content.photo], ["Canción", w.content.song], ["Momentos", w.content.moments], ["Carta final", w.content.letter]] as [string, number][]).map(([l, n]) => (
+                      <tr key={l}><td>{l}</td><td>{n}</td><td>{pct(n, w.created)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Block>
+              <Block title="Cupones y descuentos" empty={w.by_coupon.length === 0 ? "Sin compras en este rango." : undefined}>
+                <table className={styles.table}>
+                  <thead><tr><th>Cupón</th><th>Compras</th><th>Ingresos</th></tr></thead>
+                  <tbody>{w.by_coupon.map((c, i) => <tr key={i}><td>{c.coupon}{c.percent ? ` (${c.percent} %)` : ""}</td><td>{c.n}</td><td>{usd(c.cents)}</td></tr>)}</tbody>
+                </table>
+              </Block>
+              <Block title="Por día" empty={w.by_day.length === 0 ? "Sin actividad en este rango." : undefined}>
+                <table className={styles.table}>
+                  <thead><tr><th>Día</th><th>Creados</th><th>Pagados</th></tr></thead>
+                  <tbody>{[...w.by_day].reverse().map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.created}</td><td>{d.paid}</td></tr>)}</tbody>
+                </table>
+              </Block>
+            </>
+          )}
         </>
       )}
     </>
@@ -551,7 +601,7 @@ function WrappedMetricsView() {
 export default function Admin() {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
   const [ok, setOk] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<"promos" | "metrics" | "wrapped">("promos");
+  const [tab, setTab] = useState<"promos" | "metrics">("promos");
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSess(data.session));
@@ -573,9 +623,8 @@ export default function Admin() {
       <div className={styles.seg} role="tablist">
         <button role="tab" aria-selected={tab === "promos"} className={tab === "promos" ? styles.on : ""} onClick={() => setTab("promos")}>Promociones</button>
         <button role="tab" aria-selected={tab === "metrics"} className={tab === "metrics" ? styles.on : ""} onClick={() => setTab("metrics")}>Métricas</button>
-        <button role="tab" aria-selected={tab === "wrapped"} className={tab === "wrapped" ? styles.on : ""} onClick={() => setTab("wrapped")}>Wrapped</button>
       </div>
-      {tab === "promos" ? <Promos /> : tab === "metrics" ? <MetricsView /> : <WrappedMetricsView />}
+      {tab === "promos" ? <Promos /> : <MetricsView />}
     </div>
   );
 }
