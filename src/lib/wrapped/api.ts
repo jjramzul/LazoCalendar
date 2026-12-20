@@ -97,25 +97,6 @@ export async function wrapBuyFree(wrapId: string, coupon: string): Promise<{ ok?
   return r.data ? { ok: true } : { error: msg(r.error) };
 }
 
-const AI_ERR: Record<string, string> = {
-  auth_required: "Inicia sesión para usar la IA.",
-  too_many: "Hoy ya usaste la IA varias veces. Inténtalo mañana.",
-  not_configured: "La IA no está disponible por ahora.",
-  ai_unavailable: "La IA no respondió. Inténtalo otra vez.",
-};
-
-/** Pide una frase corta a la IA. Solo manda cifras y datos sueltos, nunca el chat. */
-export async function wrapAi(section: "numbers" | "talk" | "day" | "summary", names: string[], facts: Record<string, string | number | string[]>): Promise<{ text?: string; error?: string }> {
-  try {
-    const { data, error } = await supabase.functions.invoke("wrapped-ai", { body: { section, names, facts } });
-    if (error) return { error: NET };
-    if (data?.text) return { text: String(data.text) };
-    return { error: AI_ERR[data?.error as string] ?? "No pude escribirla. Inténtalo otra vez." };
-  } catch {
-    return { error: NET };
-  }
-}
-
 export type DraftItem = { id: string; updated_at: string; names?: string[] };
 export const listMyDrafts = () => rpc<{ drafts: DraftItem[] }>("wrap_list_mine");
 

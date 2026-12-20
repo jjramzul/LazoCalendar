@@ -8,6 +8,7 @@ import { myCalendars, setMarketing, type MyInfo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
 import Banner from "./Banner";
+import WrappedBanner from "./wrapped/WrappedBanner";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion from "./CreatorOpinion";
 import MisWrapped from "./wrapped/MisWrapped";
@@ -225,6 +226,8 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
       )}
 
       {info && <MisWrapped />}
+
+      {info && <WrappedBanner />}
 
       {info && list.length > 0 && <><Banner place="perfil" /><ParaQuienMas place="perfil" /></>}
 

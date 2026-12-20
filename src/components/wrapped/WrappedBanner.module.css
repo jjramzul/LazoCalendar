@@ -1,0 +1,12 @@
+.card{position:relative;margin-top:22px;padding:22px 18px 18px;border-radius:26px;text-align:center;color:#fff1e3;overflow:hidden;
+  background:radial-gradient(90% 60% at 50% 0%,rgba(240,138,93,.34),rgba(240,138,93,0) 70%),linear-gradient(165deg,#2a1510 0%,#1a0e0b 100%);
+  border:1px solid rgba(255,217,138,.45);box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.x{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff1e3;background:rgba(255,241,227,.1);border:1px solid rgba(255,241,227,.18);cursor:pointer}
+.gift{display:block;margin:-4px auto 4px;width:84px;height:auto;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd98a}
+.title{margin:8px 0 0;font-family:var(--display);font-size:34px;line-height:1.02;font-weight:700;background:linear-gradient(180deg,#fff7ec 10%,#ffd98a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:10px 0 0;font-size:15px;line-height:1.4;color:rgba(255,241,227,.9)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 0;padding:0;list-style:none}
+.pills li{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,217,138,.4);background:rgba(255,217,138,.08);color:#ffe7a8}
+.cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:16px;border-radius:999px;font-size:17px;font-weight:800;color:#3b130c;text-decoration:none;background:linear-gradient(180deg,#ffe7a8,#ffc95e);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.note{margin:10px 0 0;font-size:12.5px;opacity:.7}
