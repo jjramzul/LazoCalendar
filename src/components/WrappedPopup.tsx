@@ -48,8 +48,8 @@ export default function WrappedPopup() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.star} src="/3d/star.png" alt="" />
         <p className={styles.eyebrow}>Nuevo · Cierre de año</p>
-        <h2 id="wr-title" className={styles.title}>Wrapped 2026 con esa persona especial</h2>
-        <p className={styles.sub}>Sube tu chat de WhatsApp y conviértelo en una historia con sus números, sus frases y tu carta. Se la regalas con un enlace privado.</p>
+        <h2 id="wr-title" className={styles.title}>El año que vivimos</h2>
+        <p className={styles.sub}>Cada «te amo», cada risa, cada recuerdo de este año, hechos una historia. Regálasela y mira cómo se emociona.</p>
         <Link ref={cta} href="/wrapped" className={styles.cta} onClick={close}>Crear el nuestro</Link>
         <button type="button" className={styles.later} onClick={close}>Ahora no</button>
       </div>

@@ -4,7 +4,7 @@
 .gold{background:linear-gradient(160deg,#d9922b 0%,#8a4f0f 100%)}
 .x{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:rgba(255,241,227,.8);cursor:pointer}
 .eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffe7a8;padding-right:40px}
-.title{margin:8px 0 0;font-family:var(--display);font-size:32px;line-height:1.04;font-weight:700;padding-right:30px;background:linear-gradient(180deg,#fff7ec 10%,#ffd98a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title{margin:8px 0 -6px;font-family:var(--display);font-size:32px;line-height:1.1;font-weight:700;padding:0 30px 10px 0;background:linear-gradient(180deg,#fff7ec 10%,#ffd98a 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{margin:8px 0 0;font-size:14.5px;line-height:1.4;color:rgba(255,241,227,.92)}
 .price{margin:10px 0 0;font-size:14px}
 .price s{opacity:.65}
