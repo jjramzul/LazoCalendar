@@ -9,6 +9,7 @@ import {
   type Admin, type AdminGift,
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
+import { ShareBox } from "./ShareBox";
 import Banner from "./Banner";
 import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
@@ -63,8 +64,8 @@ export default function Panel({ code }: { code: string }) {
     if (state === "ok") { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
   }, [state]);
   const [all, setAll] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+  const [stepAt, setStepAt] = useState<1 | 2>(1);
   const [dupNote, setDupNote] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => { try { setDupNote(!!localStorage.getItem(`lazo:dupnote:${code}`)); } catch { /* nada */ } }, 0);
@@ -117,32 +118,15 @@ export default function Panel({ code }: { code: string }) {
   const first = a.gifts[0]?.unlock_at ?? a.server_now;
   const last = a.gifts[a.gifts.length - 1]?.unlock_at ?? a.server_now;
   const typeLabel = a.type === "adviento" ? "Adviento" : a.type === "cumpleanos" ? "Cumpleaños" : "Personalizado";
+  const unpaid = a.paid === false;
   const nResp = a.gifts.reduce((n, g) => n + g.reactions.length + (g.quiz_results?.length ?? 0), 0);
   const rows = all ? a.gifts : a.gifts.slice(0, 5);
   const opinion: OpinionTrigger | null = shared ? "share" : a.activity.some((x) => x.type === "reaction") ? "reaction" : null;
 
-  async function copy() {
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(link);
-      ok = true;
-    } catch {
-      // Sin HTTPS (p. ej. probando por la red local) no hay clipboard API: usamos el método clásico
-      const t = document.createElement("textarea");
-      t.value = link;
-      t.setAttribute("readonly", "");
-      t.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
-      document.body.appendChild(t);
-      t.focus();
-      t.setSelectionRange(0, link.length);
-      try { ok = document.execCommand("copy"); } catch {}
-      t.remove();
-    }
-    if (ok) {
-      setCopied(true);
-      setShared(true);
-      setTimeout(() => setCopied(false), 1800);
-    }
+  function goStep(n: 1 | 2) {
+    setStepAt(n);
+    if (n === 2) document.getElementById("compartir")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function changePw(e: React.FormEvent) {
@@ -208,10 +192,15 @@ export default function Panel({ code }: { code: string }) {
       <div className={styles.top}>
         <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
         <span className={styles.pub}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Publicado
+          {unpaid ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          )}
+          {unpaid ? "Sin compartir" : "Publicado"}
         </span>
       </div>
-      <StepsBar at={ready >= a.gift_count ? 2 : 1} />
+      <StepsBar at={stepAt} back="/perfil" go={{ 1: () => goStep(1), 2: () => goStep(2) }} />
       <CreatorOpinion code={a.gift_code} password={a.is_owner ? null : getSavedPw(code)} trigger={opinion} />
 
       {editTitle ? (
@@ -239,23 +228,6 @@ export default function Panel({ code }: { code: string }) {
       )}
       <p className={styles.sub}>{typeLabel} · {dayLabel(first, a.timezone)} al {dayLabel(last, a.timezone)} · {tzName}</p>
 
-      <section className={styles.share}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.shareImg} src="/3d/star.png" alt="" />
-        <div className={styles.eyebrow}>{a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"}</div>
-        <div className={styles.linkRow}>
-          <div className={styles.linkBox}>{link.replace(/^https?:\/\//, "")}</div>
-          <button type="button" className={styles.copy} onClick={copy}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 9h10v11H9zM5 15V4h10" /></svg>
-            {copied ? "¡Copiado!" : "Copiar"}
-          </button>
-        </div>
-        <div>
-          <div className={styles.small}>Código por si el link falla</div>
-          <div className={styles.bigCode}>{a.gift_code.slice(0, 4)} {a.gift_code.slice(4)}</div>
-        </div>
-      </section>
-
       <div className={styles.tiles}>
         <Link href={`/c/${code}/demo`} className={styles.tile}>
           <span className={styles.tileIcon}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
@@ -270,6 +242,45 @@ export default function Panel({ code }: { code: string }) {
           <b>Ver respuestas</b>
           <small>Reacciones, fotos, mensajes y quizzes.</small>
         </Link>
+      </div>
+
+      {dupNote && missing.length > 0 && (
+        <section className={styles.glassPlain} role="status">
+          <p className={styles.progNote} style={{ margin: 0 }}><b>Copiamos la estructura y los títulos de tu otro calendario.</b> Faltan los textos: escríbelos tú para que este sea único.</p>
+        </section>
+      )}
+
+      <section className={styles.glassPlain}>
+        <div className={styles.progHead}>
+          <span className={styles.progTitle}>{ready} de {a.gift_count} regalos listos</span>
+          <span className={styles.pct}>{pct}%</span>
+        </div>
+        <div className={styles.bar}><div style={{ width: `${pct}%` }} /></div>
+        <p className={styles.progNote}>
+          {missing.length === 0 ? "Todo listo. ¡Que lo disfrute!" : `Faltan por llenar: día${missing.length > 1 ? "s" : ""} ${missing.length > 8 ? missing.slice(0, 8).join(", ") + "…" : missing.join(", ")}.`}
+        </p>
+      </section>
+
+      <div className={styles.listHead}>
+        <h2 className={styles.h2} style={{ margin: 0 }}>Regalos</h2>
+        <button type="button" className={styles.linkBtn} onClick={() => setAll((v) => !v)}>
+          {all ? "Ver menos" : `Ver los ${a.gift_count}`}
+        </button>
+      </div>
+      <div className={styles.list}>
+        {rows.map((g) => {
+          const [label, cls] = chip(g);
+          return (
+            <Link key={g.position} href={`/c/${code}/editar/${g.position}`} className={styles.row}>
+              <div className={styles.n}>{g.position}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className={styles.rowT}>{g.title || "Sin contenido"}</div>
+                <div className={styles.rowS}>{isFilled(g) || g.title ? KIND_LABEL[g.kind] : "Elige un tipo de regalo"}</div>
+              </div>
+              <span className={`${styles.chip} ${cls}`}>{label}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <section className={styles.glass}>
@@ -299,23 +310,6 @@ export default function Panel({ code }: { code: string }) {
         <p className={styles.note}>Para quien lee de cerca. Agranda los mensajes y las preguntas de los regalos.</p>
         <TextSize value={a.text_size ?? 0} onChange={saveTextSize} />
         {tsMsg && <p role="status" className={styles.note}>{tsMsg}</p>}
-      </section>
-
-      {dupNote && missing.length > 0 && (
-        <section className={styles.glassPlain} role="status">
-          <p className={styles.progNote} style={{ margin: 0 }}><b>Copiamos la estructura y los títulos de tu otro calendario.</b> Faltan los textos: escríbelos tú para que este sea único.</p>
-        </section>
-      )}
-
-      <section className={styles.glassPlain}>
-        <div className={styles.progHead}>
-          <span className={styles.progTitle}>{ready} de {a.gift_count} regalos listos</span>
-          <span className={styles.pct}>{pct}%</span>
-        </div>
-        <div className={styles.bar}><div style={{ width: `${pct}%` }} /></div>
-        <p className={styles.progNote}>
-          {missing.length === 0 ? "Todo listo. ¡Que lo disfrute!" : `Faltan por llenar: día${missing.length > 1 ? "s" : ""} ${missing.length > 8 ? missing.slice(0, 8).join(", ") + "…" : missing.join(", ")}.`}
-        </p>
       </section>
 
       {missing.length === 0 && a.gift_count > 0 && <><ParaQuienMas place="completo" /><Banner place="completo" /></>}
@@ -349,28 +343,6 @@ export default function Panel({ code }: { code: string }) {
         ))}
       </div>
 
-      <div className={styles.listHead}>
-        <h2 className={styles.h2} style={{ margin: 0 }}>Regalos</h2>
-        <button type="button" className={styles.linkBtn} onClick={() => setAll((v) => !v)}>
-          {all ? "Ver menos" : `Ver los ${a.gift_count}`}
-        </button>
-      </div>
-      <div className={styles.list}>
-        {rows.map((g) => {
-          const [label, cls] = chip(g);
-          return (
-            <Link key={g.position} href={`/c/${code}/editar/${g.position}`} className={styles.row}>
-              <div className={styles.n}>{g.position}</div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className={styles.rowT}>{g.title || "Sin contenido"}</div>
-                <div className={styles.rowS}>{isFilled(g) || g.title ? KIND_LABEL[g.kind] : "Elige un tipo de regalo"}</div>
-              </div>
-              <span className={`${styles.chip} ${cls}`}>{label}</span>
-            </Link>
-          );
-        })}
-      </div>
-
       <label className={styles.check}>
         <input type="checkbox" checked={a.notify_email ?? true} onChange={(e) => saveNotify(e.target.checked)} />
         <span className={styles.box} aria-hidden="true" />
@@ -380,6 +352,23 @@ export default function Panel({ code }: { code: string }) {
         </span>
       </label>
       {ntMsg && <p role="status" className={styles.note}>{ntMsg}</p>}
+
+      {unpaid ? (
+      <section id="compartir" className={styles.share} style={{ scrollMarginTop: 16 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.shareImg} src="/3d/star.png" alt="" />
+        <div className={styles.eyebrow}>{a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"}</div>
+        <div className={styles.small} style={{ fontSize: 15, lineHeight: 1.45, margin: "4px 0 14px" }}>
+          Termina de armarlo con calma. Cuando esté listo, desbloquéalo con un pago único y te damos el link para compartirlo. Mientras tanto, solo tú lo ves.
+        </div>
+        <Link href={`/comprar?c=${a.gift_code}`} className={styles.copy} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>
+          Desbloquear para compartir
+        </Link>
+      </section>
+      ) : (
+        <ShareBox id="compartir" link={link} code={a.gift_code} eyebrow={a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"} title={a.title || "Tu calendario"} text="Te preparé un calendario de regalos. Ábrelo aquí:" onShared={() => setShared(true)} />
+      )}
 
       <div className={styles.corners}>
         <Link href={`/c/${code}`} className={styles.corner} aria-label="Volver al calendario">

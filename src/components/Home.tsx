@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SlideToAct from "./SlideToAct";
+import { supabase } from "@/lib/supabase";
 import styles from "./Home.module.css";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -34,7 +35,10 @@ export default function Home() {
       setTimeout(() => setShake(false), 450);
       return false;
     }
-    router.push(`/c/${code}`);
+    // El mismo código de 8 caracteres puede ser de un calendario o de un Wrapped: la base de datos dice cuál.
+    void supabase.rpc("resolve_code", { p_code: code }).then(({ data }) => {
+      router.push(data === "wrapped" ? `/wrapped/v/${code}` : `/c/${code}`);
+    });
   }
 
   return (
@@ -68,7 +72,6 @@ export default function Home() {
 
       <section className={styles.body}>
         <h1 className={styles.title}>¡Hora de abrir regalos!</h1>
-        <p className={styles.sub}>Alguien te preparó sorpresas. Ábrelas una a una, cada día.</p>
 
         <label className={`${styles.field} ${shake ? styles.shake : ""}`}>
           <input

@@ -111,7 +111,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   const [admin, setAdmin] = useState<Admin | null>(null);
   const [cal, setCal] = useState<Calendar | null>(null);
   const [gift, setGift] = useState<Gift | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
+  const [state, setState] = useState<"loading" | "ok" | "missing" | "error" | "unpaid">("loading");
   const [sentIcons, setSentIcons] = useState<string[]>([]);
   const [bursts, setBursts] = useState<Burst[]>([]);
   const [msg, setMsg] = useState("");
@@ -133,6 +133,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
       } else {
         [c, g] = await Promise.all([getCalendar(code), getGift(code, day)]);
       }
+      if (c?.unpaid) return setState("unpaid");
       if (!c || !g) return setState("missing");
       setCal(c);
       setGift(g);
@@ -154,6 +155,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   }, [state, gift?.status]);
 
   if (state === "loading") return <main className={`${styles.page} ${styles.dark}`} data-bg="dark" aria-busy="true" />;
+  if (state === "unpaid") return <Notice base={base} title="Aún no está listo" text="Quien lo preparó todavía lo está terminando. Vuelve a intentarlo cuando te envíe el link de nuevo." />;
   if (state === "missing") return <Notice base={base} title="No lo encontré" text="Ese regalo no existe en este calendario." />;
   if (state === "error" || !cal || !gift)
     return <Notice base={base} title="Algo falló" text="No pude cargar el regalo. Revisa tu conexión e inténtalo otra vez." />;

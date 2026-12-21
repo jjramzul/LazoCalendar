@@ -11,6 +11,7 @@ import Banner from "./Banner";
 import WrappedBanner from "./wrapped/WrappedBanner";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion from "./CreatorOpinion";
+import { CardShare } from "./ShareBox";
 import MisWrapped from "./wrapped/MisWrapped";
 import { listMyWraps } from "@/lib/wrapped/api";
 import { setIntent } from "@/lib/intent";
@@ -49,52 +50,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const router = useRouter();
   const [name, setName] = useState(() => displayName(sess));
   const [editing, setEditing] = useState(false);
-  const [copied, setCopied] = useState("");
-  const [note, setNote] = useState<{ code: string; text: string } | null>(null);
   const [sharedCode, setSharedCode] = useState("");
-  async function copyLink(url: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(url);
-      return true;
-    } catch {
-      try {
-        const t = document.createElement("textarea");
-        t.value = url;
-        t.setAttribute("readonly", "");
-        t.style.position = "fixed";
-        t.style.opacity = "0";
-        document.body.appendChild(t);
-        t.select();
-        const ok = document.execCommand("copy");
-        document.body.removeChild(t);
-        return ok;
-      } catch {
-        return false;
-      }
-    }
-  }
-
-  async function share(c: { gift_code: string; title: string }) {
-    const url = `${window.location.origin}/c/${c.gift_code}`;
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: c.title, text: "Te preparé un calendario de regalos. Ábrelo aquí:", url });
-        setSharedCode(c.gift_code);
-        return;
-      } catch (e) {
-        const name = e instanceof Error ? e.name : "error";
-        if (name === "AbortError") return; // cerró el menú de compartir
-        setNote({ code: c.gift_code, text: `No se pudo abrir el menú de compartir (${name}${e instanceof Error && e.message ? `: ${e.message}` : ""}). ` });
-      }
-    }
-    if (await copyLink(url)) {
-      setCopied(c.gift_code);
-      setSharedCode(c.gift_code);
-      setTimeout(() => { setCopied(""); setNote(null); }, 4000);
-    } else {
-      window.prompt("Copia este link:", url);
-    }
-  }
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -106,8 +62,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
     void listMyWraps().then((r) => { if (alive) setWrapCount(r.data?.wraps.length ?? 0); });
     return () => { alive = false; };
   }, []);
-  const max = info?.max ?? 1;
-  const full = !!info && list.length >= max;
+  const full = !!info && (info.drafts ?? 0) >= (info.drafts_max ?? 3) && (info.slots_left ?? 0) <= 0;
   const [mk, setMk] = useState<boolean | null>(null);
   const [mkBusy, setMkBusy] = useState(false);
   const [mkErr, setMkErr] = useState(false);
@@ -185,20 +140,20 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
         <div key={c.gift_code} className={styles.cal}>
           <div className={styles.calHead}>
             <div className={styles.calTitle}>{c.title}</div>
-            <span className={styles.badge}>{TYPE_LABEL[c.type] ?? c.type}</span>
+            <span className={styles.badge}>{c.paid === false ? "Sin compartir" : (TYPE_LABEL[c.type] ?? c.type)}</span>
           </div>
           <div className={styles.calMeta}>{c.gift_count} {c.gift_count === 1 ? "regalo" : "regalos"} · empieza el {niceDate(c.start_date)}</div>
           <div className={styles.calCode}>{c.gift_code.slice(0, 4)} {c.gift_code.slice(4)}</div>
           <div className={styles.mainRow}>
             <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
-            <button type="button" className={styles.share} style={{ marginLeft: 0 }} onClick={() => void share(c)} aria-label={`Compartir el link de ${c.title}`}>
-              {copied === c.gift_code ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              ) : (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z" /></svg>
-              )}
-            </button>
           </div>
+          <CardShare
+            path={`/c/${c.gift_code}`}
+            title={c.title}
+            text="Te preparé un calendario de regalos. Ábrelo aquí:"
+            locked={c.paid === false ? { label: "Desbloquear para compartir", href: `/comprar?c=${c.gift_code}` } : undefined}
+            onShared={() => setSharedCode(c.gift_code)}
+          />
           <div className={styles.tools}>
             <Link href={`/c/${c.gift_code}/editar`} className={styles.tool}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
@@ -208,21 +163,20 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
               Respuestas
             </Link>
-            <button type="button" className={styles.tool} onClick={() => { setIntent({ dup: c.gift_code }); router.push(full ? "/comprar" : "/crear"); }}>
+            <button type="button" className={styles.tool} onClick={() => { setIntent({ dup: c.gift_code }); router.push("/crear"); }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11" /></svg>
               Duplicar
             </button>
           </div>
-          {note?.code === c.gift_code && <p className={styles.shareNote} role="status">{note.text}Copié el link.</p>}
         </div>
       ))}
 
-      {info && <p className={crear.hint} style={{ textAlign: "center", margin: "16px 0 0" }}>{max} {max === 1 ? "calendario comprado" : "calendarios comprados"} · {list.length} {list.length === 1 ? "usado" : "usados"}</p>}
-      <Link href={full ? "/comprar" : "/crear"} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 8 }}>
-        {full ? "Añadir otro calendario" : "Crear calendario"}
-      </Link>
-      {!full && (
-        <Link href="/comprar" className={crear.secondary}>Comprar otro calendario</Link>
+      {full ? (
+        <p className={crear.hint} style={{ textAlign: "center", margin: "16px 0 0" }}>Tienes {info?.drafts} calendarios sin compartir. Desbloquea uno para poder crear otro.</p>
+      ) : (
+        <Link href="/crear" className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+          {list.length ? "Crea otro calendario" : "Crea su calendario"}
+        </Link>
       )}
 
       {info && <MisWrapped />}

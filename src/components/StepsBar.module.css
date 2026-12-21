@@ -6,3 +6,7 @@
 .steps li[data-on=true] b{background:#ffd98a;color:#3a0f0d}
 .steps li[data-done=true]{opacity:.85}
 .steps li[data-done=true] b{background:#cf3520;color:#fff}
+.steps li.back{flex:none;padding:0;border:0;background:none;opacity:1}
+.steps li.back a{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,241,227,.08);border:1px solid rgba(255,241,227,.2);color:#fff1e3}
+.steps li.back a:active{background:rgba(255,241,227,.18)}
+.steps li[data-link=true]:not([data-on=true]){cursor:pointer;opacity:.85;border-color:rgba(255,217,138,.35)}

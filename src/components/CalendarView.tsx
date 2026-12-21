@@ -114,7 +114,7 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
   const [noPw, setNoPw] = useState(false);
   const [cal, setCal] = useState<Calendar | null>(null);
   const [offset, setOffset] = useState(0);
-  const [state, setState] = useState<"loading" | "ok" | "missing" | "error">("loading");
+  const [state, setState] = useState<"loading" | "ok" | "missing" | "error" | "unpaid">("loading");
   const [editing, setEditing] = useState(false);
   const closeEdit = useCallback(() => setEditing(false), []);
   const [toast, setToast] = useState<string | null>(null);
@@ -147,6 +147,7 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
         c = await getCalendar(code);
       }
       if (!c) return setState("missing");
+      if (c.unpaid) return setState("unpaid");
       setOffset(new Date(c.server_now).getTime() - Date.now());
       setCal(c);
       setState("ok");
@@ -163,6 +164,8 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
   if (state === "loading") return <main className={styles.page} data-bg="calendar" aria-busy="true" />;
   if (state === "missing")
     return <Message title="No encontré ese código" text="Revisa que tenga 8 caracteres y vuelve a intentarlo." />;
+  if (state === "unpaid")
+    return <Message title="Este calendario aún no está listo" text="Quien lo preparó todavía lo está terminando. Pídele que te vuelva a enviar el link cuando esté listo." />;
   if (noPw)
     return <Message title="Necesito tu clave" text="Entra a la edición con tu contraseña y vuelve a pulsar Ver demo." href={`/c/${code}/editar`} cta="Ir a editar" />;
   if (state === "error" || !cal)

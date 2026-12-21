@@ -1,6 +1,6 @@
 "use client";
 
-import { shareLink } from "@/lib/wrapped/share";
+import { CardShare } from "../ShareBox";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,19 +22,12 @@ export default function MisWrapped() {
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
   const [items, setItems] = useState<WrapItem[] | null>(null);
-  const [copied, setCopied] = useState("");
   useEffect(() => {
     let alive = true;
     void listMyWraps().then((r) => { if (alive) setItems(r.data?.wraps ?? []); });
     return () => { alive = false; };
   }, []);
   if (items === null) return null;
-
-  async function share(w: WrapItem) {
-    if (!w.slug) return;
-    const url = `${window.location.origin}/wrapped/v/${w.slug}`;
-    { const r = await shareLink(url); if (r === "copied") { setCopied(w.id); setTimeout(() => setCopied(""), 2000); } }
-  }
 
   // Duplicar: nuevo borrador con los mismos textos y copia de las fotos (cada Wrapped guarda las suyas).
   async function duplicate(w: WrapItem) {
@@ -84,16 +77,13 @@ export default function MisWrapped() {
             <div className={styles.calMeta}>{paid ? "Listo para compartir" : "Sin compartir"} · actualizado el {when(w.updated_at)}</div>
             <div className={styles.mainRow}>
               <Link href={`/wrapped/${w.id}`} className={styles.open}>{paid ? "Abrir Wrapped" : "Ver vista previa"}</Link>
-              {(
-                <button type="button" className={styles.share} style={{ marginLeft: 0 }} onClick={() => (paid ? void share(w) : setGate(w.id))} aria-label={paid ? `Copiar el enlace de ${title}` : `Compartir ${title}`}>
-                  {copied === w.id ? (
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                  ) : (
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z" /></svg>
-                  )}
-                </button>
-              )}
             </div>
+            <CardShare
+              path={`/wrapped/v/${w.slug ?? ""}`}
+              title="Nuestro Wrapped 2026"
+              text="Hice esto para ti."
+              locked={paid && w.slug ? undefined : { label: "Compartir", onClick: () => setGate(w.id) }}
+            />
             <div className={styles.tools} style={{ gridTemplateColumns: "repeat(2,1fr)" }}>
               <Link href={`/wrapped?editar=${w.id}`} className={styles.tool}>{Pen}Editar</Link>
               <button type="button" className={styles.tool} onClick={() => void duplicate(w)} disabled={!!busy}>{Copy}{busy === w.id ? "Duplicando…" : "Duplicar"}</button>
@@ -104,7 +94,7 @@ export default function MisWrapped() {
       {err && <p role="alert" className={crear.err}>{err}</p>}
       {gate && <PayGate id={gate} onClose={() => setGate(null)} />}
       <Link href="/wrapped" className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
-        {items.length ? "Crear otro Wrapped" : "Crear un Wrapped"}
+        {items.length ? "Crea otro Wrapped" : "Crea su Wrapped"}
       </Link>
     </section>
   );

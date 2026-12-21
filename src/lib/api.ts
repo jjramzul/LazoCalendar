@@ -13,6 +13,7 @@ export type Day = {
 };
 
 export type Calendar = {
+  unpaid?: boolean;
   type: string;
   title: string;
   from_name: string;
@@ -155,6 +156,7 @@ export type Admin = {
   notify_email?: boolean;
   server_now: string;
   is_owner?: boolean;
+  paid?: boolean;
   gifts: AdminGift[];
   activity: Activity[];
 };
@@ -333,9 +335,9 @@ export type NewCalendar = {
   timezone: string; gift_count: number; notify: boolean; marketing: boolean; password: string; text_size?: number;
 };
 
-export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number };
+export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number; paid?: boolean };
 
-export type MyInfo = { max: number; marketing?: boolean; calendars: MyCalendar[] };
+export type MyInfo = { max: number; marketing?: boolean; slots_left?: number; drafts?: number; drafts_max?: number; calendars: MyCalendar[] };
 
 export async function setMarketing(value: boolean): Promise<boolean> {
   try {
@@ -374,7 +376,7 @@ export async function claimCalendar(code: string, password: string): Promise<{ o
   }
 }
 
-export async function createCalendar(n: NewCalendar): Promise<{ code?: string; error?: string }> {
+export async function createCalendar(n: NewCalendar): Promise<{ code?: string; locked?: boolean; error?: string }> {
   try {
     const { data, error } = await supabase.rpc("create_calendar", {
       p_type: n.type, p_title: n.title, p_from_name: n.from_name, p_to_name: n.to_name,
@@ -382,9 +384,10 @@ export async function createCalendar(n: NewCalendar): Promise<{ code?: string; e
       p_notify: n.notify, p_marketing: n.marketing, p_password: n.password, p_text_size: n.text_size ?? 0,
     });
     if (data?.error === "limit_reached") return { error: "Ya usaste todos los cupos de tu cuenta. Añade otro desde tu perfil." };
+    if (data?.error === "drafts_limit") return { error: "Tienes 3 calendarios sin compartir. Desbloquea uno desde tu perfil para crear otro." };
     if (data?.error === "auth_required") return { error: "Tu sesión venció. Entra de nuevo." };
     if (error || !data?.gift_code) return { error: "No se pudo crear. Inténtalo de nuevo." };
-    return { code: data.gift_code as string };
+    return { code: data.gift_code as string, locked: !!data.locked };
   } catch {
     return { error: "No pude conectarme. Revisa tu conexión." };
   }
@@ -426,6 +429,8 @@ const BUY_ERRORS: Record<string, string> = {
   too_many: "Demasiados intentos con cupones. Espera unos minutos.",
   auth_required: "Tu sesión venció. Entra de nuevo.",
   payments_unavailable: "Los pagos aún no están habilitados.",
+  not_found: "No encontré ese calendario en tu cuenta.",
+  already_paid: "Ese calendario ya está desbloqueado.",
 };
 
 export async function quoteCalendar(coupon: string): Promise<{ quote?: Quote; error?: string }> {
@@ -439,9 +444,9 @@ export async function quoteCalendar(coupon: string): Promise<{ quote?: Quote; er
   }
 }
 
-export async function buyCalendar(coupon: string): Promise<{ ok?: true; paid?: number; error?: string }> {
+export async function buyCalendar(coupon: string, code?: string): Promise<{ ok?: true; paid?: number; error?: string }> {
   try {
-    const { data, error } = await supabase.rpc("buy_calendar", { p_coupon: coupon.trim() || null });
+    const { data, error } = await supabase.rpc("buy_calendar", { p_coupon: coupon.trim() || null, p_code: code ? cleanCode(code) : null });
     if (error || !data) return { error: "No pude conectarme. Revisa tu conexión." };
     if (data.error) return { error: BUY_ERRORS[data.error as string] ?? "No se pudo completar la compra." };
     return { ok: true, paid: data.paid as number };
@@ -465,6 +470,8 @@ const PAY_ERRORS: Record<string, string> = {
   fx: "No pude calcular el precio en pesos. Inténtalo en un momento.",
   gateway: "No pude procesar el pago. Revisa los datos e inténtalo otra vez.",
   auth_required: "Tu sesión venció. Entra de nuevo.",
+  not_found: "No encontré ese calendario en tu cuenta.",
+  already_paid: "Ese calendario ya está desbloqueado.",
 };
 export const payError = (code: string | undefined) => (code && PAY_ERRORS[code]) || BUY_ERRORS[code ?? ""] || "No se pudo completar el pago.";
 
@@ -479,8 +486,8 @@ async function wompiCall<T>(body: Record<string, unknown>): Promise<{ data?: T; 
   }
 }
 
-export async function wompiQuote(coupon: string): Promise<{ quote?: WompiQuote; error?: string }> {
-  const r = await wompiCall<WompiQuote>({ action: "quote", coupon: coupon.trim() });
+export async function wompiQuote(coupon: string, code?: string): Promise<{ quote?: WompiQuote; error?: string }> {
+  const r = await wompiCall<WompiQuote>({ action: "quote", coupon: coupon.trim(), code: code ? cleanCode(code) : "" });
   if (r.data) return { quote: r.data };
   return { error: r.error === "network" ? "No pude conectarme. Revisa tu conexión." : payError(r.error) };
 }

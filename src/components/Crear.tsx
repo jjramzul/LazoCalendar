@@ -3,16 +3,16 @@
 import StepsBar from "./StepsBar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { adminSaveGift, createCalendar, duplicateStructure, myCalendars, savePw, type MyCalendar } from "@/lib/api";
+import { adminSaveGift, createCalendar, duplicateStructure, myCalendars, savePw, type MyCalendar, type MyInfo } from "@/lib/api";
 import { clearIntent, getIntent, type Occasion } from "@/lib/intent";
 import { fillName, getTemplate } from "@/lib/templates";
 import Banner from "./Banner";
 import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
 import { supabase } from "@/lib/supabase";
-import { AccountFooter, AuthScreen, LimitScreen } from "./Auth";
+import { AccountFooter, AuthScreen } from "./Auth";
 import PwField from "./PwField";
 import styles from "./Crear.module.css";
 
@@ -64,7 +64,7 @@ function ReadOnly({ children }: { children: React.ReactNode }) {
   );
 }
 
-function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChanged: () => void }) {
+function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; onChanged: () => void; extra: boolean }) {
   const router = useRouter();
   const [type, setType] = useState<T>("adviento");
   const [from, setFrom] = useState("");
@@ -91,6 +91,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
   const [copied, setCopied] = useState(false);
   const [tplId, setTplId] = useState<string | null>(null);
   const [dupSrc, setDupSrc] = useState<MyCalendar | null>(null);
+  const [lockedNew, setLockedNew] = useState(false);
   const [occ, setOcc] = useState<Occasion | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -165,6 +166,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
     }
     clearIntent();
     setBusy(false);
+    setLockedNew(!!r.locked);
     setDone(r.code);
   }
 
@@ -178,13 +180,18 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
       <main className={styles.page} data-bg="dark">
         <StepsBar at={1} />
         <h1 className={styles.h1}>¡Listo!</h1>
-        <p className={styles.lead}>Tu calendario está creado. Este es el código que le das a quien lo recibe:</p>
-        <div className={styles.codeCard}>
-          <div className={styles.codeLabel}>Código</div>
-          <div className={styles.code}>{pretty}</div>
-          <button type="button" className={styles.copy} onClick={copy}>{copied ? "¡Copiado!" : "Copiar link"}</button>
-        </div>
-        <p className={styles.hint}>Guárdalo. No vence nunca y sirve para volver a ver los regalos cuando quieras.</p>
+        <p className={styles.lead}>{lockedNew ? "Tu calendario está creado. Ármalo con calma: lo desbloqueas cuando estés listo para compartirlo." : "Tu calendario está creado. Este es el código que le das a quien lo recibe:"}</p>
+        {!lockedNew && (
+          <>
+            <div className={styles.codeCard}>
+              <div className={styles.codeLabel}>Código</div>
+              <div className={styles.code}>{pretty}</div>
+              <button type="button" className={styles.copy} onClick={copy}>{copied ? "¡Copiado!" : "Copiar link"}</button>
+            </div>
+            <p className={styles.hint}>Guárdalo. No vence nunca y sirve para volver a ver los regalos cuando quieras.</p>
+          </>
+        )}
+        {lockedNew && <p className={styles.hint}>Llénalo, míralo en la vista previa y, cuando esté listo, desbloquéalo para recibir el link de compartir.</p>}
         <button type="button" className={styles.primary} onClick={() => router.push(`/c/${done}/editar`)}>Ir a llenar los regalos</button>
         <Link href={`/c/${done}`} className={styles.secondary}>Ver el calendario</Link>
         <Banner place="creado" />
@@ -207,15 +214,25 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
         {tpl && <p className={styles.hint} style={{ marginTop: 0 }}>Plantilla “{tpl.label}”: al crear, se cargan {tpl.gifts.length} regalos sugeridos que luego puedes editar. <button type="button" className={styles.linkBtn} onClick={() => { setTplId(null); clearIntent(); }}>Quitar plantilla</button></p>}
         {dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Copiando de “{dupSrc.title}”: se copian los tipos de regalo y los títulos. Los textos los escribes tú.</p>}
         {occ && !tpl && !dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Para {occ.label.toLowerCase()}. Puedes cambiar lo que quieras.</p>}
+        {extra && <p className={styles.hint} style={{ marginTop: 0 }}>Este es un calendario extra: lo creas y lo armas gratis, y solo pagas cuando quieras compartirlo.</p>}
         <div className={styles.label}>¿Qué tipo?</div>
         <div className={styles.types}>
           {TYPES.map((t) => (
-            <button key={t.id} type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`}
+            <Fragment key={t.id}>
+            {t.id === "personalizado" && (
+            <Link href="/wrapped" className={styles.type}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+              <span className={styles.tl}>Wrapped</span>
+              <span className={styles.ts}>Resumen del año</span>
+            </Link>
+            )}
+            <button type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`}
               onClick={() => { setType(t.id); }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
               <span className={styles.tl}>{t.label}</span>
               <span className={styles.ts}>{t.sub}</span>
             </button>
+            </Fragment>
           ))}
         </div>
 
@@ -283,7 +300,7 @@ function CrearForm({ accountEmail, onChanged }: { accountEmail: string; onChange
 
 export default function Crear() {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
-  const [info, setInfo] = useState<{ max: number; calendars: MyCalendar[] } | null | undefined>(undefined);
+  const [info, setInfo] = useState<MyInfo | null | undefined>(undefined);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSess(data.session));
@@ -305,6 +322,14 @@ export default function Crear() {
   if (!sess) return <AuthScreen />;
   if (info === undefined) return <main className={styles.page} data-bg="dark" aria-busy="true" />;
   const email = sess.user.email ?? "tu cuenta";
-  if (info && info.calendars.length >= info.max) return <LimitScreen list={info.calendars} max={info.max} email={email} onChanged={load} />;
-  return <CrearForm accountEmail={email} onChanged={load} />;
+  if (info && (info.drafts ?? 0) >= (info.drafts_max ?? 3) && (info.slots_left ?? 0) <= 0) {
+    return (
+      <main className={styles.page} data-bg="dark">
+        <h1 className={styles.h1}>Primero comparte uno</h1>
+        <p className={styles.lead}>Ya tienes {info.drafts} calendarios armados sin compartir. Desbloquea uno desde tu perfil para poder crear otro.</p>
+        <Link href="/perfil" className={styles.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>Ir a mi perfil</Link>
+      </main>
+    );
+  }
+  return <CrearForm accountEmail={email} onChanged={load} extra={!!info && (info.slots_left ?? 1) <= 0} />;
 }

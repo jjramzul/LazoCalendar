@@ -50,9 +50,8 @@ export default function Banner({ place }: { place: "perfil" | "completo" | "crea
   }, [data, place]);
 
   if (!data || hidden) return null;
-  const { b, info, promo } = data;
+  const { b, promo } = data;
   const active = !!promo?.active && (promo.percent ?? 0) > 0 && !!promo.final;
-  const full = info.calendars.length >= info.max;
 
   function close() {
     setHidden(true);
@@ -62,7 +61,7 @@ export default function Banner({ place }: { place: "perfil" | "completo" | "crea
   function go() {
     setIntent(b.intent);
     track("banner_click", b, place);
-    router.push(full ? "/comprar" : "/crear");
+    router.push("/crear");
   }
 
   return (

@@ -47,7 +47,7 @@ export default function ParaQuienMas({ place }: { place: "creado" | "completo" |
     if (!tpl) return;
     setIntent({ tpl: tpl.id });
     track("preview_cta", tpl.id, place);
-    router.push("/comprar");
+    router.push("/crear");
   }
 
   return (

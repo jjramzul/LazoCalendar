@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { buyCalendar, copMoney, getPromo, money, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type Promo, type WompiQuote } from "@/lib/api";
+import { buyCalendar, copMoney, getPromo, money, myCalendars, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type Promo, type WompiQuote } from "@/lib/api";
 import { adventLeft, promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { supabase } from "@/lib/supabase";
@@ -45,6 +46,8 @@ function Back({ href }: { href: string }) {
 }
 
 function Checkout() {
+  const router = useRouter();
+  const [code, setCode] = useState<string | null>(null);
   const [base, setBase] = useState<WompiQuote | null>(null);
   const [quote, setQuote] = useState<WompiQuote | null>(null);
   const [coupon, setCoupon] = useState("");
@@ -76,14 +79,29 @@ function Checkout() {
     return () => { alive = false; };
   }, []);
 
+  // ¿Qué calendario se desbloquea? El del link (?c=CODIGO) o, si no viene, el último que esté sin compartir.
   useEffect(() => {
     let alive = true;
-    void wompiQuote("").then((r) => {
+    const fromUrl = new URLSearchParams(window.location.search).get("c")?.replace(/\s/g, "").toUpperCase();
+    if (fromUrl) { const t = setTimeout(() => alive && setCode(fromUrl), 0); return () => { alive = false; clearTimeout(t); }; }
+    void myCalendars().then((info) => {
+      if (!alive) return;
+      const draft = info?.calendars.filter((c) => c.paid === false).pop();
+      if (draft) setCode(draft.gift_code);
+      else router.replace("/crear");
+    });
+    return () => { alive = false; };
+  }, [router]);
+
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    void wompiQuote("", code).then((r) => {
       if (!alive) return;
       if (r.quote) { setBase(r.quote); setQuote(r.quote); } else setErr(r.error ?? "");
     });
     return () => { alive = false; };
-  }, []);
+  }, [code]);
 
   // Tras crear la transacción, consultamos el resultado (y mostramos el reto 3D Secure si el banco lo pide).
   useEffect(() => {
@@ -99,7 +117,7 @@ function Checkout() {
       if (s.status === "DECLINED") return stop("Tu banco rechazó el pago. Prueba con otra tarjeta.");
       if (s.status === "ERROR" || s.status === "VOIDED") return stop("No se pudo procesar el pago. Inténtalo de nuevo.");
       setChallenge(s.challenge_html ? decodeHtml(s.challenge_html) : null);
-      if (Date.now() - t0 > 5 * 60e3) return stop("El pago tardó demasiado. Si se aprueba, tu cupo aparecerá en tu perfil en unos minutos.");
+      if (Date.now() - t0 > 5 * 60e3) return stop("El pago tardó demasiado. Si se aprueba, tu calendario aparecerá desbloqueado en tu perfil en unos minutos.");
       timer = setTimeout(tick, 2500);
     };
     timer = setTimeout(tick, 1500);
@@ -112,7 +130,7 @@ function Checkout() {
     setCouponErr("");
     if (!coupon.trim()) { setQuote(base); return; }
     setChecking(true);
-    const r = await wompiQuote(coupon);
+    const r = await wompiQuote(coupon, code ?? undefined);
     setChecking(false);
     if (r.quote) setQuote(r.quote);
     else { setCouponErr(r.error ?? "Cupón no válido."); setQuote(base); }
@@ -125,7 +143,7 @@ function Checkout() {
   }
 
   async function refreshQuote() {
-    const r = await wompiQuote(quote?.coupon ?? "");
+    const r = await wompiQuote(quote?.coupon ?? "", code ?? undefined);
     if (r.quote) setQuote(r.quote);
     if (!quote?.coupon && r.quote) setBase(r.quote);
   }
@@ -136,7 +154,7 @@ function Checkout() {
 
     if (quote.final === 0) {
       setBusy(true);
-      const r = await buyCalendar(quote.coupon ?? "");
+      const r = await buyCalendar(quote.coupon ?? "", code ?? undefined);
       setBusy(false);
       if (r.ok) setDone(0);
       else setErr(r.error ?? "No se pudo completar.");
@@ -174,10 +192,10 @@ function Checkout() {
     return (
       <main className={crear.page} data-bg="dark">
         <PaidPopup
-          title="¡Calendario añadido!"
-          text={`${done === 0 ? "Tu cupón cubrió el 100%, no se cobró nada." : "Pago aprobado. El recibo llega a tu correo."} Ya puedes crear tu nuevo calendario y llenarlo de detalles para esa persona.`}
-          cta="Crear mi calendario"
-          href="/crear"
+          title="¡Calendario desbloqueado!"
+          text={`${done === 0 ? "Tu cupón cubrió el 100%, no se cobró nada." : "Pago aprobado. El recibo llega a tu correo."} Ya puedes copiar el link y compartirlo con esa persona.`}
+          cta="Copiar el link"
+          href={`/c/${code}/editar`}
           backText="Volver al perfil"
           backHref="/perfil"
         />
@@ -195,9 +213,9 @@ function Checkout() {
     <main className={crear.page} data-bg="dark">
       <div className={crear.head}>
         <Back href="/perfil" />
-        <h1 className={crear.h1}>Añade un calendario</h1>
+        <h1 className={crear.h1}>Desbloquea tu calendario</h1>
       </div>
-      <p className={crear.lead}>Cada calendario extra se paga una sola vez y no caduca.</p>
+      <p className={crear.lead}>Pagas una sola vez, no caduca. Al pagar se activa el link para compartirlo.</p>
 
       {promo?.active && (
         <aside className={styles.promo} aria-label="Promoción vigente">
@@ -206,7 +224,7 @@ function Checkout() {
           <div className={styles.promoTxt}>
             <b>Oferta de Navidad: {promo.percent} % de descuento</b>
             <span>
-              {promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario extra. </>}
+              {promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario. </>}
               {promoEnd(promo) ? `Hasta el ${promoEnd(promo)}` : ""}{countdown ? ` · ${countdown}` : ""}.
             </span>
           </div>
@@ -218,7 +236,7 @@ function Checkout() {
       )}
 
       <section className={styles.sum} aria-label="Resumen">
-        <div className={styles.row}><span>Calendario extra</span><b>{base ? money(base.price) : "…"}</b></div>
+        <div className={styles.row}><span>Desbloquear calendario</span><b>{base ? money(base.price) : "…"}</b></div>
         {quote && quote.percent > 0 && (
           <div className={`${styles.row} ${styles.disc}`}>
             <span>{quote.coupon && quote.percent > (quote.promo_percent ?? 0) ? `Cupón ${quote.coupon}` : "Promo Navidad"} (−{quote.percent}%)</span>
@@ -311,7 +329,7 @@ function Checkout() {
 
       <p role="alert" className={crear.err}>{err}</p>
       <button type="button" className={crear.primary} onClick={pay} disabled={locked || !quote}>
-        {locked ? (free ? "Añadiendo…" : "Procesando pago…") : free ? "Obtener gratis" : `Pagar ${quote ? money(quote.final) : ""}`}
+        {locked ? (free ? "Desbloqueando…" : "Procesando pago…") : free ? "Desbloquear gratis" : `Pagar ${quote ? money(quote.final) : ""}`}
       </button>
       {!free && quote && (
         <div className={styles.safe}>

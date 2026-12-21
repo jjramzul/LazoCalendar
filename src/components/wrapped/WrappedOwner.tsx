@@ -9,7 +9,8 @@ import { getWrapEdit, getWrapPreview } from "@/lib/wrapped/api";
 import { cardUrl, type WrappedView } from "@/lib/wrapped/view";
 import { withMedia } from "@/lib/wrapped/media";
 import Stories from "./Stories";
-import { copyText, shareLink } from "@/lib/wrapped/share";
+import { shareLink } from "@/lib/wrapped/share";
+import { ShareBox } from "../ShareBox";
 import Icon from "./Icon";
 import Steps from "./WrapSteps";
 import PayGate, { prefetchGate } from "./PayGate";
@@ -24,7 +25,6 @@ export default function WrappedOwner({ id }: { id: string }) {
   const [slug, setSlug] = useState<string | null>(null);
   const [opens, setOpens] = useState(0);
   const [state, setState] = useState<"load" | "auth" | "missing" | "ok">("load");
-  const [copied, setCopied] = useState(false);
   const [gate, setGate] = useState(false);
 
   const load = useCallback(async () => {
@@ -62,12 +62,8 @@ export default function WrappedOwner({ id }: { id: string }) {
   if (state === "missing" || !view) return <main className={pay.box} style={{ paddingTop: 80 }}><p>No encontré ese Wrapped.</p><Link href="/" className={pay.ghost}>Ir al inicio</Link></main>;
 
   const link = slug ? `${window.location.origin}/wrapped/v/${slug}` : "";
-  async function copy() {
-    if (await copyText(link)) { setCopied(true); setTimeout(() => setCopied(false), 2000); } else window.prompt("Copia el enlace", link);
-  }
   async function share() {
-    const r = await shareLink(link);
-    if (r === "copied") { setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    await shareLink(link);
   }
 
   return (
@@ -77,15 +73,9 @@ export default function WrappedOwner({ id }: { id: string }) {
       </div>
       <Stories view={view} cardHref={paid ? cardUrl(view) : undefined} onShare={paid ? () => void share() : () => setGate(true)} />
       {paid ? (
-        <div className={`${pay.box} ${pay.ok}`}>
-          <h2 className={pay.h}>¡Listo!</h2>
-          <p className={pay.price}>Este es el enlace privado para tu pareja. Se abre apenas lo compartes.</p>
-          <div className={pay.link}>{link}</div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button type="button" className={pay.btn} onClick={copy} style={{ flex: 1 }}>{copied ? "¡Copiado!" : "Copiar enlace"}</button>
-            <button type="button" className={pay.btn} onClick={share} style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><Icon n="share" size={18} /> Compartir</button>
-          </div>
-          <p className={pay.note}>{opens === 0 ? "Aún no lo han abierto." : `Lo han abierto ${opens} ${opens === 1 ? "vez" : "veces"}.`}</p>
+        <div style={{ padding: "6px 18px 30px", width: "min(100%,460px)", margin: "0 auto" }}>
+          <ShareBox link={link} code={slug && slug.length <= 12 ? slug : undefined} eyebrow="Enlace privado para esa persona" title="Nuestro Wrapped 2026" text="Hice esto para ti."
+            note={opens === 0 ? "Aún no lo han abierto." : `Lo han abierto ${opens} ${opens === 1 ? "vez" : "veces"}.`} />
         </div>
       ) : (
         <div className={`${pay.box} ${pay.ok}`}>

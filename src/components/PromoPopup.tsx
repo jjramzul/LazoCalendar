@@ -83,7 +83,7 @@ export default function PromoPopup() {
           </p>
         )}
         {cd && <p className={styles.chip}>{cd.charAt(0).toUpperCase() + cd.slice(1)}</p>}
-        <Link ref={cta} href="/comprar" className={styles.cta} onClick={close}>{last ? "Aprovechar ahora" : "Quiero mi descuento"}</Link>
+        <Link ref={cta} href="/crear" className={styles.cta} onClick={close}>{last ? "Aprovechar ahora" : "Quiero mi descuento"}</Link>
         <button type="button" className={styles.later} onClick={close}>Ahora no</button>
       </div>
     </div>

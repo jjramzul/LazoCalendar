@@ -50,7 +50,7 @@ export default function TopBanners() {
     { key: "wrapped", href: "/wrapped", text: <><b>Nuevo:</b> el Wrapped 2026 con esa persona especial</>, cta: "Crear" },
   ];
   if (promo?.active && (promo.percent ?? 0) > 0) {
-    slides.push({ key: "promo", href: "/comprar", text: <><b>{promo.percent}% off</b> en tu segundo calendario</>, cta: "Ver" });
+    slides.push({ key: "promo", href: "/crear", text: <><b>{promo.percent}% off</b> en tu segundo calendario</>, cta: "Ver" });
   }
 
   useEffect(() => {
