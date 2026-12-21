@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { cardStats, sectionsOf, type Block, type WrappedView } from "@/lib/wrapped/view";
+import { cardStats, sectionsOf, BLOCK_STYLES, STYLE_THEME, type Block, type WrappedView } from "@/lib/wrapped/view";
 import { parseSong } from "@/lib/wrapped/media";
 import SongPlayer from "./SongPlayer";
 import Icon from "./Icon";
+import { useBgMusic } from "./useBgMusic";
 import s from "./Stories.module.css";
 
 const SLIDE_MS = 6000;
@@ -27,8 +28,8 @@ function Locked({ first, text }: { first: string; text?: string }) {
   );
 }
 
-export default function Stories({ view, cardHref, onShare }: { view: WrappedView; cardHref?: string; onShare?: () => void }) {
-  const [i, setI] = useState(0);
+export default function Stories({ view, cardHref, onShare, only }: { view: WrappedView; cardHref?: string; onShare?: () => void; only?: string }) {
+  const [iRaw, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sharing, setSharing] = useState(false);
   // Comparte la tarjeta como imagen con el menú del dispositivo; si no se puede, la descarga.
@@ -59,6 +60,8 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
   // Solo para quien lo creó se cierra con una pantalla más: compartirlo con esa persona (nunca en el enlace de la pareja).
   const order = ["cover", ...mid, "card", ...(onShare ? ["share"] : [])];
   const total = order.length;
+  // `only`: dibuja una sola pantalla, fija (miniatura del editor): sin barras, sin avance, sin toques ni música.
+  const i = only ? Math.max(0, order.indexOf(only)) : iRaw;
   const at = (key: string) => order.indexOf(key);
   const has = (key: string) => at(key) >= 0;
   const themeAt = (k: number) => {
@@ -67,10 +70,20 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
     if (id === "card" || id === "share") return "t10";
     if (id.startsWith("b:")) {
       const b = view.blocks?.find((x) => `b:${x.id}` === id);
-      return b?.type === "text" ? "t9" : b?.type === "song" ? "t2" : CUSTOM_STAT[order.slice(0, k).filter((x) => x.startsWith("b:")).length % CUSTOM_STAT.length];
+      if (b && b.type !== "stat") return STYLE_THEME[b.type][(b.v ?? 0) % BLOCK_STYLES[b.type]];
+      return CUSTOM_STAT[order.slice(0, k).filter((x) => x.startsWith("b:")).length % CUSTOM_STAT.length];
     }
     return THEME[id] ?? "t1";
   };
+  // Pantallas con su propio sonido (canción de Spotify/YouTube, carta en audio o video): la música de fondo se calla.
+  const ownSound = (k: number) => {
+    const id = order[k];
+    if (id === "song") return !!(view.song?.url && parseSong(view.song.url));
+    if (id === "letter") return !!(view.letter?.media || parseSong(view.letter?.link ?? ""));
+    if (id?.startsWith("b:")) { const b = view.blocks?.find((x) => `b:${x.id}` === id); return b?.type === "audio" || (b?.type === "song" && !!(b.url && parseSong(b.url))); }
+    return false;
+  };
+  const music = useBgMusic(only ? undefined : view.music?.src, ownSound(i));
   const go = useCallback((n: number) => setI(Math.max(0, Math.min(total - 1, n))), [total]);
 
   // Más tiempo donde suena una canción; la carta en audio/video no avanza sola.
@@ -86,17 +99,20 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
   };
   useEffect(() => {
     const d = durOf(i);
-    if (paused || d === 0 || i >= total - 1) return;
+    if (only || paused || d === 0 || i >= total - 1) return;
     const t = setTimeout(() => setI((v) => Math.min(total - 1, v + 1)), d);
     return () => clearTimeout(t);
   }, [i, paused, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function down(e: React.PointerEvent) {
+    if (only) return;
     x0.current = e.clientX;
     setPaused(true);
   }
   function up(e: React.PointerEvent) {
+    if (only) return;
     setPaused(false);
+    music.start(); // el primer toque de la persona activa la música de fondo
     if ((e.target as HTMLElement).closest("a,button")) return;
     const dx = e.clientX - x0.current;
     if (Math.abs(dx) > 40) return go(i + (dx < 0 ? 1 : -1));
@@ -108,7 +124,7 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
   const t = view.totals;
 
   return (
-    <div className={s.wrap}>
+    <div className={`${s.wrap} ${only ? s.only : ""}`}>
       <div
         className={`${s.phone} ${paused ? s.paused : ""}`}
         style={{ "--bar": BAR[themeAt(Math.min(i, total - 1))] } as CSSProperties}
@@ -116,11 +132,17 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
         onPointerUp={up}
         onPointerCancel={() => setPaused(false)}
       >
-        <div className={s.bars} aria-hidden="true">
+        {!only && <div className={s.bars} aria-hidden="true">
           {Array.from({ length: total }, (_, k) => (
             <i key={k} className={`${k < i ? s.done : k === i ? s.now : ""} ${durOf(k) === 0 ? s.hold : ""}`} style={{ "--dur": `${durOf(k)}ms` } as CSSProperties}><b /></i>
           ))}
-        </div>
+        </div>}
+
+        {!only && music.enabled && (
+          <button type="button" className={s.mute} onClick={music.toggle} aria-label={music.muted ? "Activar la música" : "Silenciar la música"} aria-pressed={music.muted}>
+            <Icon n={music.muted ? "volumeOff" : "volume"} size={18} />
+          </button>
+        )}
 
         {preview && order[i] !== "share" && (
           <div className={s.wm} aria-hidden="true">
@@ -286,21 +308,83 @@ export default function Stories({ view, cardHref, onShare }: { view: WrappedView
         {mid.filter((id) => id.startsWith("b:")).map((id) => {
           const b = view.blocks?.find((x) => `b:${x.id}` === id) as Block;
           const k = at(id);
+          const sv = (b.v ?? 0) % BLOCK_STYLES[b.type];
           return b.type === "text" ? (
-            <section key={id} className={cls(k, "t9")}>
-              <p className={s.k}>{b.title}</p>
-              <div className={s.paper}><Locked first={b.first ?? ""} text={b.body} /></div>
+            <section key={id} className={cls(k, themeAt(k))}>
+              {sv === 0 ? (
+                <>
+                  <p className={s.k}>{b.title}</p>
+                  <div className={s.paper}><Locked first={b.first ?? ""} text={b.body} /></div>
+                </>
+              ) : sv === 1 ? (
+                <>
+                  <p className={s.k}>{b.title}</p>
+                  <div className={s.bq}><span className={s.bqm} aria-hidden="true">“</span><p className={s.bqt}><Locked first={b.first ?? ""} text={b.body} /></p></div>
+                </>
+              ) : sv === 2 ? (
+                <>
+                  <h2>{b.title}</h2>
+                  <div className={s.glass}><Locked first={b.first ?? ""} text={b.body} /></div>
+                </>
+              ) : (
+                <>
+                  <h2 style={{ color: "var(--ac)" }}>{b.title}</h2>
+                  <i className={s.rule} />
+                  <p className={s.soft}><Locked first={b.first ?? ""} text={b.body} /></p>
+                </>
+              )}
             </section>
           ) : b.type === "photo" ? (
             <section key={id} className={cls(k, themeAt(k))}>
-              <div className={s.pbig}>{b.src ? <img src={b.src} alt="" /> : null}</div>
-              {b.title && <h2 style={{ fontSize: 26 }}>{b.title}</h2>}
+              {sv === 0 ? (
+                <>
+                  <div className={s.pbig}>{b.src ? <img src={b.src} alt="" /> : null}</div>
+                  {b.title && <h2 style={{ fontSize: 26 }}>{b.title}</h2>}
+                </>
+              ) : sv === 1 ? (
+                <div className={s.pol}>
+                  <div className={s.polImg}>{b.src ? <img src={b.src} alt="" /> : null}</div>
+                  <p className={s.polCap}>{b.title}</p>
+                </div>
+              ) : sv === 2 ? (
+                <>
+                  <div className={s.gold}><div className={s.goldIn}>{b.src ? <img src={b.src} alt="" /> : null}</div></div>
+                  {b.title && <h2 style={{ fontSize: 28 }}>{b.title}</h2>}
+                </>
+              ) : (
+                <>
+                  <div className={s.fullImg}>{b.src ? <img src={b.src} alt="" /> : null}</div>
+                  <div className={s.fullShade} />
+                  {b.title && <h2 className={s.fullT}>{b.title}</h2>}
+                </>
+              )}
+            </section>
+          ) : b.type === "audio" ? (
+            <section key={id} className={cls(k, themeAt(k))}>
+              <p className={s.k}>Un audio</p>
+              {sv === 0 ? <div className={s.wave} aria-hidden="true">{Array.from({ length: 21 }, (_, n) => <i key={n} style={{ height: `${18 + ((n * 37) % 62)}%` }} />)}</div> : <div className={s.sgCard}><Icon n="volume" size={44} /></div>}
+              {b.title && <h2 style={{ fontSize: 28 }}>{b.title}</h2>}
+              {b.src && i === k ? <audio className={s.aud} src={b.src} controls preload="auto" /> : b.src ? <div className={s.aud} /> : <p className={s.sub}>El audio aparece cuando se abre el enlace.</p>}
             </section>
           ) : b.type === "song" ? (
-            <section key={id} className={cls(k, "t2")}>
-              <p className={s.k}>Una canción</p>
-              <div className={s.vinyl} style={{ width: 150, height: 150 }} />
-              {b.title && <h2>{b.title}</h2>}
+            <section key={id} className={cls(k, themeAt(k))}>
+              {sv === 0 ? (
+                <>
+                  <p className={s.k}>Una canción</p>
+                  <div className={s.vinyl} style={{ width: 150, height: 150 }} />
+                  {b.title && <h2>{b.title}</h2>}
+                </>
+              ) : sv === 1 ? (
+                <>
+                  <p className={s.k}>Una canción</p>
+                  <div className={s.sgCard}><Icon n="music" size={44} />{b.title && <h2 style={{ fontSize: 28 }}>{b.title}</h2>}</div>
+                </>
+              ) : (
+                <>
+                  <p className={s.k}>Una canción</p>
+                  <h1 style={{ fontSize: 44 }}>{b.title || "Nuestra canción"}</h1>
+                </>
+              )}
               <SongPlayer url={b.url ?? ""} active={i === k} />
             </section>
           ) : (

@@ -109,9 +109,6 @@ export default function Home() {
             <small>Todo lo que vivieron este año, en una historia</small>
           </span>
         </Link>
-        <p className={styles.legal}>
-          <Link href="/terminos">Términos</Link> · <Link href="/privacidad">Privacidad</Link>
-        </p>
       </section>
     </main>
   );

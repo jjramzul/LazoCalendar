@@ -10,11 +10,16 @@ export type BuiltinKey = (typeof BUILTIN)[number];
 
 /** Pantalla propia: una cifra grande con su título, o un texto. */
 export type Block = {
-  id: string; type: "stat" | "text" | "photo" | "song"; title: string;
+  id: string; type: "stat" | "text" | "photo" | "song" | "audio"; title: string;
   value?: string; body?: string; first?: string; // stat / text
   path?: string; src?: string; // photo: ruta guardada y enlace temporal ya firmado
   url?: string; // song: enlace de Spotify o YouTube
+  v?: number; // estilo de la pantalla (texto, foto y canción tienen varios)
 };
+
+/** Cuántos estilos tiene cada tipo de pantalla propia. */
+export const BLOCK_STYLES: Record<Block["type"], number> = { stat: 1, text: 4, photo: 4, song: 3, audio: 2 };
+export const STYLE_THEME: Record<Block["type"], string[]> = { stat: [], text: ["t9", "t5", "t4", "t7"], photo: ["t5", "t7", "t1", "t9"], song: ["t2", "t5", "t6"], audio: ["t4", "t8"] };
 
 export type WrappedView = {
   mode: WrappedViewMode;
@@ -47,6 +52,8 @@ export type WrappedView = {
   phrases: { first: string; text?: string; who: string; date: string }[];
   moments: { label: string; path?: string; src?: string }[];
   plans: { first: string; text?: string; note: string }[];
+  /** Música de fondo opcional (archivo que sube quien lo crea). `src` es el enlace temporal ya firmado. */
+  music?: { name?: string; path?: string; src?: string };
   letter?: { first: string; text?: string; link?: string; media?: { kind: "audio" | "video"; path?: string; src?: string } };
 };
 

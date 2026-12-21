@@ -79,7 +79,7 @@ export async function uploadMedia(wrapId: string, blob: Blob, mime?: string): Pr
 
 /** Pide los enlaces temporales de las fotos y medios y los pone en la vista. */
 export async function withMedia(view: WrappedView, who: { wrapId: string } | { slug: string }): Promise<WrappedView> {
-  const hasAny = view.photoPath || view.moments.some((m) => m.path) || view.blocks?.some((b) => b.type === "photo" && b.path) || view.letter?.media?.path;
+  const hasAny = view.photoPath || view.moments.some((m) => m.path) || view.blocks?.some((b) => (b.type === "photo" || b.type === "audio") && b.path) || view.letter?.media?.path || view.music?.path;
   if (!hasAny) return view;
   try {
     const { data } = await supabase.functions.invoke("wrapped-media", { body: "wrapId" in who ? { wrap_id: who.wrapId } : { slug: who.slug } });
@@ -88,7 +88,8 @@ export async function withMedia(view: WrappedView, who: { wrapId: string } | { s
       ...view,
       photoUrl: view.photoPath ? urls[view.photoPath] : view.photoUrl,
       moments: view.moments.map((m) => (m.path ? { ...m, src: urls[m.path] } : m)),
-      blocks: view.blocks?.map((b) => (b.type === "photo" && b.path ? { ...b, src: urls[b.path] } : b)),
+      blocks: view.blocks?.map((b) => ((b.type === "photo" || b.type === "audio") && b.path ? { ...b, src: urls[b.path] } : b)),
+      music: view.music?.path ? { ...view.music, src: urls[view.music.path] } : view.music,
       letter: view.letter?.media?.path ? { ...view.letter, media: { ...view.letter.media, src: urls[view.letter.media.path] } } : view.letter,
     };
   } catch {

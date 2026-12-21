@@ -11,7 +11,7 @@ export default function Page() {
       <p>Lazo es un servicio para crear calendarios de regalos digitales y el Wrapped (una historia con el año de dos personas) y compartirlos con otra persona. Esta política explica qué datos tratamos, para qué y cuáles son tus derechos, conforme a la Ley 1581 de 2012 y el Decreto 1377 de 2013 de Colombia.</p>
 
       <h2>Responsable</h2>
-      <p>{SELLER.name}, persona natural, identificado con {SELLER.id}. Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Contacto para cualquier tema de datos: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
+      <p>{SELLER.name}, persona natural. Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Contacto para cualquier tema de datos: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
 
       <h2>Qué datos tratamos</h2>
       <ul>

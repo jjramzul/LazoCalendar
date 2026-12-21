@@ -50,35 +50,26 @@ export function ShareBox({ link, code, eyebrow, title, text, note, onShared, id 
   );
 }
 
-/** Los mismos dos botones, en pequeño, para las tarjetas del perfil. Si está bloqueado, un solo botón. */
+/** Botón redondo de compartir para las tarjetas del perfil: abre el menú nativo en el celular y, si no hay, copia el enlace. */
 export function CardShare({ path, title, text, locked, onShared }: {
   path: string; title: string; text: string; locked?: { label: string; href?: string; onClick?: () => void }; onShared?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   if (locked) {
-    return (
-      <div className={c.shareRow}>
-        {locked.href ? (
-          <Link href={locked.href} className={c.shareBtn}><Ico d={LOCK_ICON} size={17} />{locked.label}</Link>
-        ) : (
-          <button type="button" className={c.shareBtn} onClick={locked.onClick}><Ico d={SHARE_ICON} size={17} />{locked.label}</button>
-        )}
-      </div>
+    return locked.href ? (
+      <Link href={locked.href} className={c.share} aria-label={locked.label} title={locked.label}><Ico d={LOCK_ICON} size={20} /></Link>
+    ) : (
+      <button type="button" className={c.share} onClick={locked.onClick} aria-label={locked.label} title={locked.label}><Ico d={SHARE_ICON} size={20} /></button>
     );
   }
-  const url = () => `${window.location.origin}${path}`;
-  async function copy() {
-    if (await copyText(url())) { setCopied(true); onShared?.(); setTimeout(() => setCopied(false), 1800); } else window.prompt("Copia el enlace", url());
-  }
   async function share() {
-    const r = await shareLink(url(), title, text);
+    const r = await shareLink(`${window.location.origin}${path}`, title, text);
     if (r === "copied") { setCopied(true); setTimeout(() => setCopied(false), 1800); }
     if (r !== "none") onShared?.();
   }
   return (
-    <div className={c.shareRow}>
-      <button type="button" className={c.shareBtn} onClick={() => void copy()}><Ico d={COPY_ICON} size={17} />{copied ? "¡Copiado!" : "Copiar enlace"}</button>
-      <button type="button" className={c.shareBtn} onClick={() => void share()}><Ico d={SHARE_ICON} size={17} />Compartir</button>
-    </div>
+    <button type="button" className={c.share} onClick={() => void share()} aria-label={copied ? "Enlace copiado" : "Compartir"} title="Compartir">
+      <Ico d={copied ? "M5 12.5l4.5 4.5L19 7.5" : SHARE_ICON} size={20} />
+    </button>
   );
 }

@@ -202,13 +202,8 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
 
   return (
     <main className={styles.page} data-bg="dark">
-      <div className={styles.head}>
-        <Link href="/" className={styles.round} aria-label="Volver al inicio">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-        </Link>
-        <h1 className={styles.h1}>Crea tu calendario</h1>
-      </div>
-      <StepsBar at={0} />
+      <StepsBar at={0} back="/" />
+      <h1 className={styles.h1} style={{ textAlign: "center" }}>Crea tu calendario</h1>
 
       <form onSubmit={submit} noValidate>
         {tpl && <p className={styles.hint} style={{ marginTop: 0 }}>Plantilla “{tpl.label}”: al crear, se cargan {tpl.gifts.length} regalos sugeridos que luego puedes editar. <button type="button" className={styles.linkBtn} onClick={() => { setTplId(null); clearIntent(); }}>Quitar plantilla</button></p>}

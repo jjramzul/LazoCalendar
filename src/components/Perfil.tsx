@@ -147,14 +147,14 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
           <div className={styles.calCode}>{c.gift_code.slice(0, 4)} {c.gift_code.slice(4)}</div>
           <div className={styles.mainRow}>
             <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
+            <CardShare
+              path={`/c/${c.gift_code}`}
+              title={c.title}
+              text="Te preparé un calendario de regalos. Ábrelo aquí:"
+              locked={c.paid === false ? { label: "Desbloquear para compartir", href: `/comprar?c=${c.gift_code}` } : undefined}
+              onShared={() => setSharedCode(c.gift_code)}
+            />
           </div>
-          <CardShare
-            path={`/c/${c.gift_code}`}
-            title={c.title}
-            text="Te preparé un calendario de regalos. Ábrelo aquí:"
-            locked={c.paid === false ? { label: "Desbloquear para compartir", href: `/comprar?c=${c.gift_code}` } : undefined}
-            onShared={() => setSharedCode(c.gift_code)}
-          />
           <div className={styles.tools}>
             <Link href={`/c/${c.gift_code}/editar`} className={styles.tool}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>

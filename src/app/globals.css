@@ -24,6 +24,8 @@ body {
   color: var(--cream);
   font-family: var(--body);
   -webkit-text-size-adjust: 100%;
+  /* Sin rebote al llegar al final: en el rebote del iPhone se veía el fondo fijo de cada página debajo del pie y lo partía en dos tonos. */
+  overscroll-behavior-y: none;
 }
 
 a {

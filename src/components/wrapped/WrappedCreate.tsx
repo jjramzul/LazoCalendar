@@ -12,11 +12,12 @@ import { parseChat } from "@/lib/wrapped/parseChat";
 import { ChatFileError, readChatText } from "@/lib/wrapped/readChatFile";
 import { computeStats } from "@/lib/wrapped/stats";
 import type { DateOrder, Excerpt, Msg } from "@/lib/wrapped/types";
-import { BUILTIN, type Block, type BuiltinKey } from "@/lib/wrapped/view";
+import { BUILTIN, BLOCK_STYLES, type Block, type BuiltinKey, type WrappedView } from "@/lib/wrapped/view";
 import { parseSong, resizeImage, uploadMedia, withMedia } from "@/lib/wrapped/media";
 import Icon, { type IconName } from "./Icon";
 import { Loading } from "./Warm";
 import Steps from "./WrapSteps";
+import PreviewDock from "./PreviewDock";
 import s from "./WrappedCreate.module.css";
 
 type Step = "start" | "reading" | "dates" | "edit" | "saving";
@@ -28,13 +29,23 @@ const READ_ERR: Record<string, string> = {
 };
 const LABEL: Record<BuiltinKey, string> = { song: "Nuestra canción", numbers: "Números", talk: "Así nos hablamos", day: "Nuestro día", phrases: "Frases que guardo", moments: "Momentos", plans: "Lo que nos falta en 2027", letter: "Carta final" };
 const STAT_IDEAS = [
-  { t: "Veces que nos vimos", e: "eye" as IconName, d: "Cuántas veces se vieron en persona este año" },
+  { t: "Veces que nos vimos", e: "eye" as IconName, d: "Cuántas veces se vieron" },
   { t: "Viajes juntos", e: "plane" as IconName, d: "Los lugares a los que fueron" },
   { t: "Películas que vimos", e: "film" as IconName, d: "Las que vieron juntos, de principio a fin" },
   { t: "Cosas nuevas que probamos", e: "sparkles" as IconName, d: "Comidas, planes, primeras veces" },
 ];
 const ICON: Record<string, IconName> = { song: "music", numbers: "hash", talk: "message", day: "calendar", phrases: "quote", moments: "camera", plans: "compass", letter: "mail" };
 
+const DESC: Record<BuiltinKey, string> = {
+  letter: "Un mensaje final, escrito, en audio o en video",
+  song: "La canción de ustedes, con su enlace",
+  numbers: "Mensajes, fotos y días seguidos del chat",
+  talk: "Apodos, emojis y cuántos «te amo»",
+  day: "El día en que más hablaron",
+  phrases: "Las frases que quieres guardar",
+  moments: "Fotos de los mejores momentos",
+  plans: "Lo que quedó pendiente para 2027",
+};
 const MAX_BLOCKS = 8;
 const MAX_MOMENTS = 5;
 type Mom = { id: string; label: string; path?: string };
@@ -74,6 +85,18 @@ export default function WrappedCreate() {
   const [letter, setLetter] = useState("");
   const [sections, setSections] = useState<string[]>(["moments"]); // las fotos ya vienen puestas, sin obligar a llenarlas
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const goTo = useRef<string | null>(null); // tarjeta a la que subir después de agregar algo
+  const [moreIdeas, setMoreIdeas] = useState(false);
+  useEffect(() => {
+    const k = goTo.current;
+    if (!k) return;
+    goTo.current = null;
+    // Espera a que la tarjeta nueva exista en pantalla y sube hasta ella.
+    const t = setTimeout(() => document.querySelector(`[data-pv="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    return () => clearTimeout(t);
+  }, [sections]);
+  const [pvKey, setPvKey] = useState<string | null>(null); // pantalla que se muestra en la miniatura mientras editas
+  const pvTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -269,6 +292,42 @@ export default function WrappedCreate() {
     setPrev((m) => ({ ...m, [r.path as string]: URL.createObjectURL(blob) }));
     setLetterMedia({ kind: mime.startsWith("video/") ? "video" : "audio", path: r.path });
   }
+  const musicRef = useRef<HTMLInputElement>(null);
+  /** Música de fondo opcional: la persona sube su propio MP3/M4A. */
+  async function putMusic(f: File | undefined) {
+    if (!f) return;
+    setErr("");
+    let type = f.type || (/\.mp3$/i.test(f.name) ? "audio/mpeg" : /\.m4a$/i.test(f.name) ? "audio/mp4" : "");
+    if (type === "audio/mp3") type = "audio/mpeg";
+    if (type === "audio/x-wav" || type === "audio/wave") type = "audio/wav";
+    if (!type.startsWith("audio/")) return setErr("Sube un archivo de audio (MP3 o M4A).");
+    if (f.size > 12 * 1024 * 1024) return setErr("La música pesa más de 12 MB. Usa un MP3 más liviano.");
+    setUpMsg("Subiendo música…");
+    const id = await ensureWrap();
+    if (!id) return setUpMsg("");
+    const r = await uploadMedia(id, f, type);
+    setUpMsg("");
+    if (!r.path) return setErr(r.error ?? "No pude subir la música.");
+    set("music", { path: r.path, name: f.name.replace(/\.[^.]+$/, "").slice(0, 60) });
+  }
+  /** Sube el audio de una pantalla propia (nota de voz, MP3 o M4A). */
+  async function putAudio(blockId: string, f: File | undefined) {
+    if (!f) return;
+    setErr("");
+    let type = f.type || (/\.mp3$/i.test(f.name) ? "audio/mpeg" : /\.m4a$/i.test(f.name) ? "audio/mp4" : "");
+    if (type === "audio/mp3") type = "audio/mpeg";
+    if (type === "audio/x-wav" || type === "audio/wave") type = "audio/wav";
+    if (!type.startsWith("audio/")) return setErr("Sube un archivo de audio (MP3 o M4A).");
+    if (f.size > 12 * 1024 * 1024) return setErr("El audio pesa más de 12 MB.");
+    setUpMsg("Subiendo audio…");
+    const id = await ensureWrap();
+    if (!id) return setUpMsg("");
+    const r = await uploadMedia(id, f, type);
+    setUpMsg("");
+    if (!r.path) return setErr(r.error ?? "No pude subir el audio.");
+    setPrev((m) => ({ ...m, [r.path as string]: URL.createObjectURL(f) }));
+    setBlock(blockId, { path: r.path });
+  }
   async function toggleRec() {
     if (rec) return rec.stop();
     try {
@@ -321,7 +380,7 @@ export default function WrappedCreate() {
     const cleanBlocks = blocks
       .map((b) => ({ ...b, title: b.title.trim().slice(0, 40), value: b.value?.trim().slice(0, 12), body: b.body?.trim().slice(0, 1000) }))
       .map((b) => (b.type === "song" ? { ...b, url: parseSong(b.url ?? "")?.url } : b))
-      .filter((b) => (b.type === "stat" ? b.title && b.value : b.type === "text" ? b.title && b.body : b.type === "photo" ? !!b.path : !!b.url));
+      .filter((b) => (b.type === "stat" ? b.title && b.value : b.type === "text" ? b.title && b.body : b.type === "photo" || b.type === "audio" ? !!b.path : !!b.url));
     const ids = new Set(cleanBlocks.map((b) => `b:${b.id}`));
     const finalSections = sections.filter((k) => (k.startsWith("b:") ? ids.has(k) : filled[k as BuiltinKey]));
     const full = { ...draft, chat: chatUsed || undefined, sections: finalSections, editSections: sections.filter((k) => !k.startsWith("b:") || ids.has(k)), blocks: cleanBlocks, phrases: chosenPhrases, plans: chosenPlans, moments, letter: letter.trim() || letterMedia || parseSong(letterLink) ? { text: letter.trim() || undefined, media: letterMedia ?? undefined, link: parseSong(letterLink)?.kind === "youtube" ? parseSong(letterLink)?.url : undefined } : undefined } as Draft;
@@ -443,22 +502,50 @@ export default function WrappedCreate() {
     song: !!draft.song, numbers: t.messages > 0, talk: draft.talk.emojis.length > 0 || draft.talk.teAmo.some(Boolean),
     day: !!draft.day.dayNum, phrases: phrases.length > 0, moments: false, plans: plans.length > 0, letter: false,
   };
-  const add = (k: string) => setSections((x) => (x.includes(k) ? x : [...x, k]));
+  const add = (k: string) => { goTo.current = k; setSections((x) => (x.includes(k) ? x : [...x, k])); };
   const remove = (k: string) => { setSections((x) => x.filter((y) => y !== k)); if (k.startsWith("b:")) setBlocks((b) => b.filter((y) => `b:${y.id}` !== k)); };
   const move = (k: string, d: -1 | 1) => setSections((x) => {
     const i = x.indexOf(k), j = i + d;
     if (i < 0 || j < 0 || j >= x.length) return x;
     const n = [...x]; [n[i], n[j]] = [n[j], n[i]]; return n;
   });
+  function pvFocus(e: React.FocusEvent) {
+    const t = e.target as HTMLElement;
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    const k = t.closest("[data-pv]")?.getAttribute("data-pv");
+    if (pvTimer.current) { clearTimeout(pvTimer.current); pvTimer.current = null; }
+    if (k) setPvKey(k);
+  }
+  function pvBlur() {
+    if (pvTimer.current) clearTimeout(pvTimer.current);
+    // Pequeña espera: al pasar de un campo a otro no debe parpadear.
+    pvTimer.current = setTimeout(() => setPvKey(null), 180);
+  }
+  /** Lo que se está armando, completo y sin filtrar, para la miniatura (con las fotos ya subidas). */
+  function pvView(key: string): WrappedView {
+    const full = buildFull();
+    const withSrc = <T extends { path?: string; src?: string }>(x: T): T => (x.path && prev[x.path] ? { ...x, src: prev[x.path] } : x);
+    const sections = Array.from(new Set([...(full.sections ?? []), key]));
+    return {
+      ...full, mode: "full", sections,
+      photoUrl: full.photoPath ? prev[full.photoPath] : undefined,
+      moments: moms.filter((m) => m.path || m.label.trim()).map((m) => withSrc({ label: m.label.trim(), path: m.path })),
+      blocks: blocks.map((b) => withSrc(b.type === "song" ? { ...b, url: parseSong(b.url ?? "")?.url } : b)),
+      letter: full.letter ? { ...full.letter, first: (full.letter.text ?? "").trim().split(/\s+/)[0] ?? "", media: full.letter.media ? withSrc(full.letter.media) : undefined } : undefined,
+    } as WrappedView;
+  }
   const addBlock = (type: Block["type"], title = "") => {
     if (blocks.length >= MAX_BLOCKS) return setErr(`Máximo ${MAX_BLOCKS} pantallas propias.`);
-    const b: Block = { id: uid(), type, title };
+    const b: Block = { id: uid(), type, title, v: Date.now() % BLOCK_STYLES[type] }; // estilo al azar; queda fijo y se cambia con «Cambiar estilo»
     setBlocks((x) => [...x, b]);
     add(`b:${b.id}`);
   };
+  const styleBtn = (b: Block) => (
+    <button type="button" className={s.ghost} onClick={() => setBlock(b.id, { v: ((b.v ?? 0) + 1) % BLOCK_STYLES[b.type] })}>Cambiar estilo ({((b.v ?? 0) % BLOCK_STYLES[b.type]) + 1} de {BLOCK_STYLES[b.type]})</button>
+  );
   const setBlock = (id: string, patch: Partial<Block>) => setBlocks((x) => x.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const frame = (k: string, title: string, children: React.ReactNode) => (
-    <div className={s.card} key={k}>
+    <div className={s.card} key={k} data-pv={k}>
       <div className={s.head}>
         <h3>{ICON[k] ? <i><Icon n={ICON[k]} size={16} /></i> : null}{title}</h3>
         <span className={s.tools}>
@@ -587,7 +674,19 @@ export default function WrappedCreate() {
           {b.path ? "Cambiar foto" : "Elegir foto"}
           <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const path = await putImage(f); if (path) setBlock(b.id, { path }); }} />
         </label>
-        <input className={s.inp} placeholder="Texto debajo (opcional)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 40) })} />
+        <input className={s.inp} placeholder="Título (opcional)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 40) })} />
+        {styleBtn(b)}
+      </>
+    ));
+    if (b.type === "audio") return frame(id, "Audio", (
+      <>
+        <input className={s.inp} placeholder="Título (ej. Lo que quería decirte)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 40) })} />
+        {b.path && prev[b.path] ? <audio src={prev[b.path]} controls style={{ width: "100%" }} /> : null}
+        <label className={s.ghost} style={{ cursor: "pointer" }}>
+          {b.path ? "Cambiar audio" : "Elegir audio (MP3, M4A o nota de voz)"}
+          <input type="file" accept="audio/*,.mp3,.m4a" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void putAudio(b.id, f); }} />
+        </label>
+        {styleBtn(b)}
       </>
     ));
     if (b.type === "song") return frame(id, "Canción", (
@@ -595,6 +694,7 @@ export default function WrappedCreate() {
         <input className={s.inp} placeholder="Nombre de la canción (opcional)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 60) })} />
         <input className={s.inp} placeholder="Enlace de Spotify o YouTube" inputMode="url" value={b.url ?? ""} onChange={(e) => setBlock(b.id, { url: e.target.value })} />
         {b.url && !parseSong(b.url) && <p className={s.err}>Pega un enlace de Spotify o de YouTube.</p>}
+        {styleBtn(b)}
       </>
     ));
     return frame(id, b.type === "stat" ? "Cifra propia" : "Texto propio", b.type === "stat" ? (
@@ -606,19 +706,19 @@ export default function WrappedCreate() {
       <>
         <input className={s.inp} placeholder="Título (ej. Lo que aprendí de ti)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 40) })} />
         <textarea className={s.ta} style={{ minHeight: 90 }} placeholder="Lo que quieras decir" value={b.body ?? ""} onChange={(e) => setBlock(b.id, { body: e.target.value.slice(0, 1000) })} />
+        {styleBtn(b)}
       </>
     ));
   };
   const pending = BUILTIN.filter((k) => !sections.includes(k));
 
   return (
-    <main className={s.page}><div className={s.in}>
+    <main className={s.page} onFocusCapture={pvFocus} onBlurCapture={pvBlur}><div className={s.in}>
       <Steps at={1} onExit={() => void exit()} goChat={() => setStep("start")} goPreview={() => void save()} />
       {err && <p className={s.err} role="alert">{err}</p>}
-      <h1 className={s.h}>Arma tu historia</h1>
-      <p className={s.lead}>{fromChat ? "Ya agregué todo lo que pude calcular con tu chat. Ajusta lo que quieras, quita lo que no y suma lo tuyo." : "Tú decides qué mostrar. Agrega lo que quieras, sin llenar nada obligatorio."}</p>
+      <h1 className={s.h} style={{ textAlign: "center", fontSize: 48, fontWeight: 700, lineHeight: 0.95, margin: "16px 0 0" }}>Arma tu historia</h1>
 
-      <div className={s.card}>
+      <div className={s.card} data-pv="cover">
         <h3><i><Icon n="users" size={16} /></i>Ustedes</h3>
         <div className={s.row}>
           <input className={s.inp} placeholder="Tu nombre" value={draft.names[0]} onChange={(e) => set("names", [e.target.value, draft.names[1]])} />
@@ -651,7 +751,7 @@ export default function WrappedCreate() {
 
       {sections.map((k) => (k.startsWith("b:") ? blockCard(k) : builtin(k as BuiltinKey)))}
 
-      <div className={s.card}>
+      <div className={s.card} data-pv="card">
         <h3><i><Icon n="share" size={16} /></i>Resumen para compartir</h3>
         <p className={s.note}>Es la imagen para descargar y subir a historias. Muestra sus nombres y hasta 3 cifras de las pantallas que agregaste.</p>
       </div>
@@ -659,32 +759,63 @@ export default function WrappedCreate() {
       <div className={s.addMore}>
         <h3 className={s.addTitle}>Agrega algo más</h3>
         <p className={s.note}>Opcional. Toca lo que quieras sumar a tu historia; lo que no toques no aparece.</p>
-        <div className={s.lab}>Cifras de la vida real</div>
-        <ul className={s.ideas}>
-          {STAT_IDEAS.filter((i) => !blocks.some((b) => b.title === i.t)).map((i) => (
-            <li key={i.t}>
-              <button type="button" onClick={() => addBlock("stat", i.t)}>
-                <span className={s.ideaIco}><Icon n={i.e} size={20} /></span>
-                <span className={s.ideaTx}><b>{i.t}</b><small>{i.d}</small></span>
+        <div className={s.lab}>Más ideas...</div>
+        {(() => {
+          const rows = [
+            ...[...pending].sort((x, y) => (x === "letter" ? -1 : y === "letter" ? 1 : 0)).map((k) => (
+              <li key={k}>
+                <button type="button" onClick={() => add(k)}>
+                  <span className={s.ideaIco}><Icon n={ICON[k]} size={20} /></span>
+                  <span className={s.ideaTx}><b>{LABEL[k]}</b><small>{DESC[k]}</small></span>
+                  <span className={s.ideaPlus}>+</span>
+                </button>
+              </li>
+            )),
+            ...STAT_IDEAS.filter((i) => !blocks.some((b) => b.title === i.t)).map((i) => (
+              <li key={i.t}>
+                <button type="button" onClick={() => addBlock("stat", i.t)}>
+                  <span className={s.ideaIco}><Icon n={i.e} size={20} /></span>
+                  <span className={s.ideaTx}><b>{i.t}</b><small>{i.d}</small></span>
+                  <span className={s.ideaPlus}>+</span>
+                </button>
+              </li>
+            )),
+            <li key="own">
+              <button type="button" onClick={() => addBlock("stat")}>
+                <span className={s.ideaIco}><Icon n="pencil" size={20} /></span>
+                <span className={s.ideaTx}><b>Inventa la tuya</b><small>Una cifra con el nombre que quieras</small></span>
                 <span className={s.ideaPlus}>+</span>
               </button>
-            </li>
-          ))}
-          <li>
-            <button type="button" onClick={() => addBlock("stat")}>
-              <span className={s.ideaIco}><Icon n="pencil" size={20} /></span>
-              <span className={s.ideaTx}><b>Inventa la tuya</b><small>Una cifra con el nombre que quieras</small></span>
-              <span className={s.ideaPlus}>+</span>
-            </button>
-          </li>
-        </ul>
-        <div className={s.lab}>O suma otra pantalla</div>
+            </li>,
+          ];
+          return (
+            <>
+              <ul className={s.ideas}>{moreIdeas ? rows : rows.slice(0, 3)}</ul>
+              {rows.length > 3 && (
+                <button type="button" className={s.link} onClick={() => setMoreIdeas((m) => !m)}>{moreIdeas ? "Ver menos" : "Ver más"}</button>
+              )}
+            </>
+          );
+        })()}
+        <div className={s.lab}>Suma otra pantalla</div>
         <div className={s.chips}>
-          {pending.map((k) => <button type="button" key={k} className={s.chip} onClick={() => add(k)}><Icon n={ICON[k]} size={15} /> {LABEL[k]}</button>)}
           <button type="button" className={s.chip} onClick={() => addBlock("text")}><Icon n="type" size={15} /> Un texto</button>
           <button type="button" className={s.chip} onClick={() => addBlock("photo")}><Icon n="image" size={15} /> Una foto</button>
-          <button type="button" className={s.chip} onClick={() => addBlock("song")}><Icon n="headphones" size={15} /> Otra canción</button>
+          <button type="button" className={s.chip} onClick={() => addBlock("audio")}><Icon n="volume" size={15} /> Un audio</button>
+          <button type="button" className={s.chip} onClick={() => addBlock("song")}><Icon n="headphones" size={15} /> Una canción</button>
+          {!draft.music && <button type="button" className={s.chip} onClick={() => musicRef.current?.click()}><Icon n="volume" size={15} /> Música de fondo</button>}
+          <input ref={musicRef} type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,.mp3,.m4a" hidden onChange={(e) => { void putMusic(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
+        {draft.music && (
+          <div className={s.lab}>
+            Música de fondo
+            <p className={s.note}><b>{draft.music.name || "Tu música"}</b>. Suena durante toda la historia y se calla en las pantallas con su propio sonido. Empieza cuando la otra persona avanza la primera historia y puede silenciarla. Usa música tuya o libre de derechos.</p>
+            <div className={s.chips}>
+              <button type="button" className={s.chip} onClick={() => musicRef.current?.click()}><Icon n="volume" size={15} /> Cambiar</button>
+              <button type="button" className={s.chip} onClick={() => set("music", undefined)}><Icon n="x" size={15} /> Quitar</button>
+            </div>
+          </div>
+        )}
       </div>
 
       {saved === "ok" && <p className={s.saved}><Icon n="check" size={13} sw={3} /> Borrador guardado</p>}
@@ -697,6 +828,7 @@ export default function WrappedCreate() {
           <input ref={fileRef} type="file" accept=".txt,.zip,text/plain,application/zip" hidden onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </p>
       )}
+      {pvKey && <PreviewDock view={pvView(pvKey)} only={pvKey} onClose={() => setPvKey(null)} />}
     </div></main>
   );
 }

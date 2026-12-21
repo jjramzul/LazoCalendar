@@ -75,15 +75,16 @@ export default function MisWrapped() {
               <span className={styles.badge}>{paid ? "Wrapped" : "Borrador"}</span>
             </div>
             <div className={styles.calMeta}>{paid ? "Listo para compartir" : "Sin compartir"} · actualizado el {when(w.updated_at)}</div>
+            {paid && w.slug && w.slug.length <= 12 && <div className={styles.calCode}>{w.slug.slice(0, 4)} {w.slug.slice(4)}</div>}
             <div className={styles.mainRow}>
               <Link href={`/wrapped/${w.id}`} className={styles.open}>{paid ? "Abrir Wrapped" : "Ver vista previa"}</Link>
+              <CardShare
+                path={`/wrapped/v/${w.slug ?? ""}`}
+                title="Nuestro Wrapped 2026"
+                text="Hice esto para ti."
+                locked={paid && w.slug ? undefined : { label: "Compartir", onClick: () => setGate(w.id) }}
+              />
             </div>
-            <CardShare
-              path={`/wrapped/v/${w.slug ?? ""}`}
-              title="Nuestro Wrapped 2026"
-              text="Hice esto para ti."
-              locked={paid && w.slug ? undefined : { label: "Compartir", onClick: () => setGate(w.id) }}
-            />
             <div className={styles.tools} style={{ gridTemplateColumns: "repeat(2,1fr)" }}>
               <Link href={`/wrapped?editar=${w.id}`} className={styles.tool}>{Pen}Editar</Link>
               <button type="button" className={styles.tool} onClick={() => void duplicate(w)} disabled={!!busy}>{Copy}{busy === w.id ? "Duplicando…" : "Duplicar"}</button>

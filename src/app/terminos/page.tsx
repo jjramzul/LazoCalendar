@@ -12,7 +12,7 @@ export default function Page() {
       <p>Al crear una cuenta, comprar o usar Lazo aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</p>
 
       <h2>Quién vende</h2>
-      <p>Lazo (tulazo.me) lo ofrece {SELLER.name}, persona natural no responsable del impuesto sobre las ventas (IVA), identificado con {SELLER.id}. Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Correo: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
+      <p>Lazo (tulazo.me) lo ofrece {SELLER.name}, persona natural no responsable del impuesto sobre las ventas (IVA). Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Correo: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
 
       <h2>El servicio</h2>
       <p>Lazo permite crear calendarios de regalos digitales (adviento, cumpleaños o fechas especiales) y compartirlos con otra persona, que los abre día a día con un código o un enlace, sin necesidad de cuenta. También permite crear un Wrapped: una historia con el año de dos personas, que se comparte con un enlace privado.</p>

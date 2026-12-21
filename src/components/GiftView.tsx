@@ -304,7 +304,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
             <h1 className={styles.cpTitle}>{gift.title}</h1>
             {gift.body ? <p className={styles.text}><Typed text={gift.body} start={0.5} /></p> : null}
           </div>
-          <div className={styles.stamp} aria-hidden="true">¡Es tuyo!</div>
+          <div className={styles.cut}><div className={styles.stamp} aria-hidden="true">¡Es tuyo!</div></div>
           <div className={styles.cpBottom}>
             <div>
               <div className={styles.cpSmall}>Cupón Nº</div>
