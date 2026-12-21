@@ -66,6 +66,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const [mk, setMk] = useState<boolean | null>(null);
   const [mkBusy, setMkBusy] = useState(false);
   const [mkErr, setMkErr] = useState(false);
+  const [askOff, setAskOff] = useState(false);
   const marketing = mk ?? info?.marketing ?? false;
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
@@ -181,27 +182,36 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
 
       {info && <MisWrapped />}
 
+      {info && (
+        <>
+          <label className={crear.check} style={{ marginTop: 28, paddingTop: 18, borderTop: "1px solid rgba(255,255,255,.14)" }}>
+            <input type="checkbox" checked={marketing} disabled={mkBusy} onChange={(e) => { if (e.target.checked) void toggleMarketing(true); else setAskOff(true); }} />
+            <span className={crear.box} aria-hidden="true" />
+            <span>
+              <b>Novedades y promociones de Lazo</b>
+              <small>{marketing ? "Activado: te escribimos a " + email + " con ofertas. Puedes retirarlo cuando quieras." : "Desactivado. Actívalo para recibir ofertas y novedades en " + email + "."}</small>
+              {mkErr && <small role="alert" style={{ color: "#ffb4a8" }}>No se pudo guardar. Intenta de nuevo.</small>}
+            </span>
+          </label>
+          {askOff && marketing && (
+            <div role="alertdialog" aria-label="Confirmar" className={styles.shareNote} style={{ display: "grid", gap: 10 }}>
+              <span>¿Seguro que quieres dejar de recibir novedades y promociones?</span>
+              <div className={styles.shareRow} style={{ marginTop: 0 }}>
+                <button type="button" className={styles.shareBtn} onClick={() => setAskOff(false)}>Mantener</button>
+                <button type="button" className={styles.shareBtn} disabled={mkBusy} onClick={() => { setAskOff(false); void toggleMarketing(false); }}>Sí, desactivar</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
       {info && <WrappedBanner />}
 
       {info && list.length > 0 && <><Banner place="perfil" /><ParaQuienMas place="perfil" /></>}
 
-      {info && (
-        <label className={crear.check} style={{ marginTop: 22 }}>
-          <input type="checkbox" checked={marketing} disabled={mkBusy} onChange={(e) => void toggleMarketing(e.target.checked)} />
-          <span className={crear.box} aria-hidden="true" />
-          <span>
-            <b>Novedades y promociones de Lazo</b>
-            <small>{marketing ? "Activado: te escribimos a " + email + " con ofertas. Puedes retirarlo cuando quieras." : "Desactivado. Actívalo para recibir ofertas y novedades en " + email + "."}</small>
-            {mkErr && <small role="alert" style={{ color: "#ffb4a8" }}>No se pudo guardar. Intenta de nuevo.</small>}
-          </span>
-        </label>
-      )}
-
-      {isAdmin && (
-        <Link href="/admin" className={crear.secondary} style={{ marginTop: 14 }}>Panel admin</Link>
-      )}
-
-      <AccountFooter email={email} onChanged={reload} canClaim={!full} />
+      <AccountFooter email={email} onChanged={reload} canClaim={!full}>
+        {isAdmin && <Link href="/admin" className={crear.secondary} style={{ width: "100%", margin: 0 }}>Panel admin</Link>}
+      </AccountFooter>
       <p className={crear.hint} style={{ textAlign: "center", marginTop: 20 }}>
         <Link href="/terminos" style={{ textDecoration: "underline" }}>Términos</Link> · <Link href="/privacidad" style={{ textDecoration: "underline" }}>Política de privacidad</Link>
       </p>

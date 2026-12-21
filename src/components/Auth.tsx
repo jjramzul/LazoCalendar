@@ -187,7 +187,7 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
   );
 }
 
-export function AccountFooter({ email, onChanged, canClaim = true }: { email: string; onChanged: () => void; canClaim?: boolean }) {
+export function AccountFooter({ email, onChanged, canClaim = true, children }: { email: string; onChanged: () => void; canClaim?: boolean; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [pw, setPw] = useState("");
@@ -218,6 +218,7 @@ export function AccountFooter({ email, onChanged, canClaim = true }: { email: st
 
   return (
     <div className={styles.account}>
+      {children}
       <div className={styles.accountRow}>
         <span className={styles.mail}>{email}</span>
         <button type="button" className={styles.linkBtn} onClick={() => void supabase.auth.signOut()}>Cerrar sesión</button>
