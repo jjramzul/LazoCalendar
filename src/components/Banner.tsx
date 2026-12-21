@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { getPromo, money, myCalendars, type MyInfo, type Promo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { pickBannerFor, type BannerData } from "@/lib/banners";
-import { setIntent } from "@/lib/intent";
+import { goCrear, setIntent } from "@/lib/intent";
 import { promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import styles from "./Banner.module.css";
@@ -61,7 +61,7 @@ export default function Banner({ place }: { place: "perfil" | "completo" | "crea
   function go() {
     setIntent(b.intent);
     track("banner_click", b, place);
-    router.push("/crear");
+    goCrear(router);
   }
 
   return (

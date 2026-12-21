@@ -24,3 +24,13 @@ export function getIntent(): Intent | null {
 export function clearIntent(): void {
   try { localStorage.removeItem(KEY); } catch { /* nada */ }
 }
+
+/** Ir a crear un calendario. Si ya estás en /crear (por ejemplo en la pantalla «¡Listo!»), la ruta no cambia
+ *  y Next no vuelve a montar el formulario: por eso se avisa para que empiece uno nuevo y vacío. */
+export function goCrear(router: { push: (href: string) => void }) {
+  if (typeof window !== "undefined" && window.location.pathname === "/crear") {
+    window.dispatchEvent(new Event("lazo:crear-nuevo"));
+    return;
+  }
+  router.push("/crear");
+}

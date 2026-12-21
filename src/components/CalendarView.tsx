@@ -165,7 +165,7 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
   if (state === "missing")
     return <Message title="No encontré ese código" text="Revisa que tenga 8 caracteres y vuelve a intentarlo." />;
   if (state === "unpaid")
-    return <Message title="Este calendario aún no está listo" text="Quien lo preparó todavía lo está terminando. Pídele que te vuelva a enviar el link cuando esté listo." />;
+    return <Message title="Este calendario aún no se puede abrir" text="Quien lo preparó todavía no lo ha desbloqueado. Pídele que termine y te envíe el link cuando esté listo. Si eres tú quien lo creó, desbloquéalo para poder compartirlo." href={`/comprar?c=${code}`} cta="Soy quien lo creó: desbloquear" />;
   if (noPw)
     return <Message title="Necesito tu clave" text="Entra a la edición con tu contraseña y vuelve a pulsar Ver demo." href={`/c/${code}/editar`} cta="Ir a editar" />;
   if (state === "error" || !cal)

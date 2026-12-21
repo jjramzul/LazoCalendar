@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
 import { ShareBox } from "./ShareBox";
+import LockedPopup from "./LockedPopup";
 import Banner from "./Banner";
 import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
@@ -64,6 +65,7 @@ export default function Panel({ code }: { code: string }) {
     if (state === "ok") { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
   }, [state]);
   const [all, setAll] = useState(false);
+  const [lockPop, setLockPop] = useState(false);
   const [shared, setShared] = useState(false);
   const [stepAt, setStepAt] = useState<1 | 2>(1);
   const [dupNote, setDupNote] = useState(false);
@@ -189,6 +191,7 @@ export default function Panel({ code }: { code: string }) {
 
   return (
     <main className={styles.page} data-bg="calendar">
+      {unpaid && lockPop && <LockedPopup code={a.gift_code} onClose={() => setLockPop(false)} />}
       <div className={styles.top}>
         <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
         <span className={styles.pub}>
@@ -234,7 +237,7 @@ export default function Panel({ code }: { code: string }) {
           <b>Ver demo</b>
           <small>Cómo quedaron tus regalos. No se guarda nada.</small>
         </Link>
-        <Link href={`/c/${code}/respuestas`} className={styles.tile}>
+        <Link href={`/c/${code}/respuestas`} className={styles.tile} onClick={(e) => { if (unpaid) { e.preventDefault(); setLockPop(true); } }}>
           <span className={styles.tileIcon}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
             {nResp > 0 && <i className={styles.tileBadge}>{nResp > 99 ? "99+" : nResp}</i>}

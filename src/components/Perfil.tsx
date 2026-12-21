@@ -12,6 +12,7 @@ import WrappedBanner from "./wrapped/WrappedBanner";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion from "./CreatorOpinion";
 import { CardShare } from "./ShareBox";
+import LockedPopup from "./LockedPopup";
 import MisWrapped from "./wrapped/MisWrapped";
 import { listMyWraps } from "@/lib/wrapped/api";
 import { setIntent } from "@/lib/intent";
@@ -51,6 +52,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   const [name, setName] = useState(() => displayName(sess));
   const [editing, setEditing] = useState(false);
   const [sharedCode, setSharedCode] = useState("");
+  const [lockCode, setLockCode] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -101,6 +103,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   return (
     <main className={crear.page} data-bg="dark">
       {sharedCode && <CreatorOpinion code={sharedCode} password={null} trigger="share" />}
+      {lockCode && <LockedPopup code={lockCode} onClose={() => setLockCode("")} />}
       <div className={crear.head}>
         <Link href="/" className={crear.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -146,12 +149,16 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
           <div className={styles.calMeta}>{c.gift_count} {c.gift_count === 1 ? "regalo" : "regalos"} · empieza el {niceDate(c.start_date)}</div>
           <div className={styles.calCode}>{c.gift_code.slice(0, 4)} {c.gift_code.slice(4)}</div>
           <div className={styles.mainRow}>
-            <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
+            {c.paid === false ? (
+              <button type="button" className={styles.open} onClick={() => setLockCode(c.gift_code)}>Abrir calendario</button>
+            ) : (
+              <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
+            )}
             <CardShare
               path={`/c/${c.gift_code}`}
               title={c.title}
               text="Te preparé un calendario de regalos. Ábrelo aquí:"
-              locked={c.paid === false ? { label: "Desbloquear para compartir", href: `/comprar?c=${c.gift_code}` } : undefined}
+              locked={c.paid === false ? { label: "Desbloquear para compartir", lock: true, onClick: () => setLockCode(c.gift_code) } : undefined}
               onShared={() => setSharedCode(c.gift_code)}
             />
           </div>
@@ -160,7 +167,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
               Editar
             </Link>
-            <Link href={`/c/${c.gift_code}/respuestas`} className={styles.tool}>
+            <Link href={`/c/${c.gift_code}/respuestas`} className={styles.tool} onClick={(e) => { if (c.paid === false) { e.preventDefault(); setLockCode(c.gift_code); } }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
               Respuestas
             </Link>

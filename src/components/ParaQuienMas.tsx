@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { getPromo, money, type Promo } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { setIntent } from "@/lib/intent";
+import { goCrear, setIntent } from "@/lib/intent";
 import { promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { fillName, getTemplate, TEMPLATES, type TplId } from "@/lib/templates";
@@ -47,7 +47,7 @@ export default function ParaQuienMas({ place }: { place: "creado" | "completo" |
     if (!tpl) return;
     setIntent({ tpl: tpl.id });
     track("preview_cta", tpl.id, place);
-    router.push("/crear");
+    goCrear(router);
   }
 
   return (

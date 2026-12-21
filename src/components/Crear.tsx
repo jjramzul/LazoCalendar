@@ -2,6 +2,7 @@
 
 import StepsBar from "./StepsBar";
 import Link from "next/link";
+import LockedPopup from "./LockedPopup";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -92,6 +93,7 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
   const [tplId, setTplId] = useState<string | null>(null);
   const [dupSrc, setDupSrc] = useState<MyCalendar | null>(null);
   const [lockedNew, setLockedNew] = useState(false);
+  const [lockPop, setLockPop] = useState(false);
   const [occ, setOcc] = useState<Occasion | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -191,9 +193,19 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
             <p className={styles.hint}>Guárdalo. No vence nunca y sirve para volver a ver los regalos cuando quieras.</p>
           </>
         )}
-        {lockedNew && <p className={styles.hint}>Llénalo, míralo en la vista previa y, cuando esté listo, desbloquéalo para recibir el link de compartir.</p>}
+        {lockedNew && (
+          <button type="button" className={styles.unlockCard} onClick={() => setLockPop(true)}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/3d/star.png" alt="" />
+            <span>
+              <b>Todavía no se puede compartir</b>
+              <small>Hasta que lo desbloquees, solo tú lo ves. Toca para desbloquearlo y entregarlo.</small>
+            </span>
+          </button>
+        )}
+        {lockedNew && lockPop && <LockedPopup code={done} onClose={() => setLockPop(false)} />}
         <button type="button" className={styles.primary} onClick={() => router.push(`/c/${done}/editar`)}>Ir a llenar los regalos</button>
-        <Link href={`/c/${done}`} className={styles.secondary}>Ver el calendario</Link>
+        {!lockedNew && <Link href={`/c/${done}`} className={styles.secondary}>Ver el calendario</Link>}
         <Banner place="creado" />
         <ParaQuienMas place="creado" />
       </main>
@@ -296,6 +308,12 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
 export default function Crear() {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
   const [info, setInfo] = useState<MyInfo | null | undefined>(undefined);
+  const [formKey, setFormKey] = useState(0); // cambia para empezar un calendario nuevo y vacío
+  useEffect(() => {
+    const f = () => { setFormKey((k) => k + 1); window.scrollTo(0, 0); void myCalendars().then(setInfo); };
+    window.addEventListener("lazo:crear-nuevo", f);
+    return () => window.removeEventListener("lazo:crear-nuevo", f);
+  }, []);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSess(data.session));
@@ -326,5 +344,5 @@ export default function Crear() {
       </main>
     );
   }
-  return <CrearForm accountEmail={email} onChanged={load} extra={!!info && (info.slots_left ?? 1) <= 0} />;
+  return <CrearForm key={formKey} accountEmail={email} onChanged={load} extra={!!info && (info.slots_left ?? 1) <= 0} />;
 }

@@ -52,14 +52,14 @@ export function ShareBox({ link, code, eyebrow, title, text, note, onShared, id 
 
 /** Botón redondo de compartir para las tarjetas del perfil: abre el menú nativo en el celular y, si no hay, copia el enlace. */
 export function CardShare({ path, title, text, locked, onShared }: {
-  path: string; title: string; text: string; locked?: { label: string; href?: string; onClick?: () => void }; onShared?: () => void;
+  path: string; title: string; text: string; locked?: { label: string; href?: string; onClick?: () => void; lock?: boolean }; onShared?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   if (locked) {
     return locked.href ? (
       <Link href={locked.href} className={c.share} aria-label={locked.label} title={locked.label}><Ico d={LOCK_ICON} size={20} /></Link>
     ) : (
-      <button type="button" className={c.share} onClick={locked.onClick} aria-label={locked.label} title={locked.label}><Ico d={SHARE_ICON} size={20} /></button>
+      <button type="button" className={c.share} onClick={locked.onClick} aria-label={locked.label} title={locked.label}><Ico d={locked.lock ? LOCK_ICON : SHARE_ICON} size={20} /></button>
     );
   }
   async function share() {

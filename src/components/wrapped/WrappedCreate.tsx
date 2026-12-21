@@ -54,7 +54,13 @@ let uidN = 0;
 const uid = () => `m${++uidN}`; // sin Math.random: Next lo pide para pantallas que se prerenderizan
 const num = (v: string) => Math.max(0, Math.round(Number(v.replace(/\D/g, "")) || 0));
 
+/** Next conserva esta pantalla al salir y volver: si entras a /wrapped sin ?editar, empezamos de cero (un Wrapped nuevo). */
 export default function WrappedCreate() {
+  const [k, setK] = useState(0);
+  return <WrappedCreateInner key={k} onFresh={() => setK((n) => n + 1)} />;
+}
+
+function WrappedCreateInner({ onFresh }: { onFresh: () => void }) {
   const router = useRouter();
   const [auth, setAuth] = useState<"load" | "no" | "yes">("load");
   const [resuming, setResuming] = useState(false); // viene de ?editar=<id>: mostramos carga en vez del inicio
@@ -95,6 +101,12 @@ export default function WrappedCreate() {
     const t = setTimeout(() => document.querySelector(`[data-pv="${k}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     return () => clearTimeout(t);
   }, [sections]);
+  const inProgress = !!wrapId || step !== "start" || edited;
+  useEffect(() => {
+    // Se ejecuta al montar y cada vez que Next vuelve a mostrar esta pantalla conservada.
+    if (inProgress && !new URLSearchParams(window.location.search).get("editar")) onFresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [pvKey, setPvKey] = useState<string | null>(null); // pantalla que se muestra en la miniatura mientras editas
   const pvTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
