@@ -10,6 +10,7 @@ import "@fontsource/baloo-2/800.css";
 import "./globals.css";
 import PromoPopup from "@/components/PromoPopup";
 import ConsentSync from "@/components/ConsentSync";
+import WelcomePopup from "@/components/WelcomePopup";
 import TopBanners from "@/components/TopBanners";
 import WrappedPopup from "@/components/WrappedPopup";
 import SiteFooter from "@/components/SiteFooter";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <WrappedPopup />
           <PromoPopup />
           <ConsentSync />
+        <WelcomePopup />
         </Suspense>
       </body>
     </html>

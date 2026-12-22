@@ -14,6 +14,7 @@ import { computeStats } from "@/lib/wrapped/stats";
 import type { DateOrder, Excerpt, Msg } from "@/lib/wrapped/types";
 import { BUILTIN, BLOCK_STYLES, type Block, type BuiltinKey, type WrappedView } from "@/lib/wrapped/view";
 import { parseSong, resizeImage, uploadMedia, withMedia } from "@/lib/wrapped/media";
+import VoiceRecorder from "../VoiceRecorder";
 import Icon, { type IconName } from "./Icon";
 import { Loading } from "./Warm";
 import Steps from "./WrapSteps";
@@ -695,8 +696,9 @@ function WrappedCreateInner({ onFresh }: { onFresh: () => void }) {
       <>
         <input className={s.inp} placeholder="Título (ej. Lo que quería decirte)" value={b.title} onChange={(e) => setBlock(b.id, { title: e.target.value.slice(0, 40) })} />
         {b.path && prev[b.path] ? <audio src={prev[b.path]} controls style={{ width: "100%" }} /> : null}
+        <VoiceRecorder disabled={!!upMsg} onRecorded={(f) => void putAudio(b.id, f)} />
         <label className={s.ghost} style={{ cursor: "pointer" }}>
-          {b.path ? "Cambiar audio" : "Elegir audio (MP3, M4A o nota de voz)"}
+          {b.path ? "Cambiar audio" : "O sube un archivo (MP3 o M4A)"}
           <input type="file" accept="audio/*,.mp3,.m4a" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void putAudio(b.id, f); }} />
         </label>
         {styleBtn(b)}

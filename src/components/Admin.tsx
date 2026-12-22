@@ -417,6 +417,11 @@ type WrapMetrics = {
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)} %` : "—");
 
+type Funnel = {
+  wrap_created: number; wrap_edited: number; wrap_price_view: number; wrap_price_view_users: number; wrap_paid: number; chat_fail: number;
+  cal_created: number; cal_extra_unpaid: number; cal_extra_paid: number; cal_extra_owners: number;
+};
+
 type Scope = "all" | "cal" | "wrap";
 const SCOPES: [Scope, string, React.ReactNode][] = [
   ["all", "Todo", <path key="a" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />],
@@ -445,12 +450,14 @@ function MetricsView() {
   const [open, setOpen] = useState(false); // filtros plegados por defecto
   const [m, setM] = useState<Metrics | null>(null);
   const [w, setW] = useState<WrapMetrics | null>(null);
+  const [fn, setFn] = useState<Funnel | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.all([supabase.rpc("admin_metrics", { p_days: days || 36500 }), supabase.rpc("admin_wrapped_metrics", { p_days: days || 36500 })]).then(([a, b]) => {
+    void Promise.all([supabase.rpc("admin_metrics", { p_days: days || 36500 }), supabase.rpc("admin_wrapped_metrics", { p_days: days || 36500 }), supabase.rpc("admin_funnel", { p_days: days || 36500 })]).then(([a, b, c]) => {
       if (!live) return;
       setM(a.data as Metrics);
       setW(b.data as WrapMetrics);
+      setFn((c.data as Funnel | null) && !(c.data as { error?: string }).error ? (c.data as Funnel) : null);
     });
     return () => { live = false; };
   }, [days]);
@@ -526,6 +533,18 @@ function MetricsView() {
                 <Kpi big={m.calendars} label={`calendarios · ${cal.nAll} compras en total`} />
                 <Kpi big={m.users} label={`cuentas · ${m.users_marketing} aceptan promos`} />
               </div>
+              {fn && (
+                <Block title="Calendarios extra (después del primero)">
+                  <table className={styles.table}>
+                    <tbody>
+                      <tr><td>Calendarios creados {rl}</td><td>{fn.cal_created}</td></tr>
+                      <tr><td>Personas que crearon uno extra</td><td>{fn.cal_extra_owners}</td></tr>
+                      <tr><td>Extras sin pagar (bloqueados)</td><td>{fn.cal_extra_unpaid}</td></tr>
+                      <tr><td>Calendarios pagados</td><td>{fn.cal_extra_paid}</td></tr>
+                    </tbody>
+                  </table>
+                </Block>
+              )}
               <Block title="Por promoción">
                 <table className={styles.table}>
                   <thead><tr><th>Promo</th><th>Compras</th><th>Ingresos</th></tr></thead>
@@ -578,6 +597,20 @@ function MetricsView() {
                   </tbody>
                 </table>
               </Block>
+              {fn && (
+                <Block title="Embudo del Wrapped">
+                  <table className={styles.table}>
+                    <thead><tr><th>Paso</th><th>Wrapped</th><th>% de los creados</th></tr></thead>
+                    <tbody>
+                      <tr><td>Creados</td><td>{fn.wrap_created}</td><td>100 %</td></tr>
+                      <tr><td>Con los dos nombres (editados)</td><td>{fn.wrap_edited}</td><td>{pct(fn.wrap_edited, fn.wrap_created)}</td></tr>
+                      <tr><td>Vieron el precio</td><td>{fn.wrap_price_view}</td><td>{pct(fn.wrap_price_view, fn.wrap_created)}</td></tr>
+                      <tr><td>Pagaron</td><td>{fn.wrap_paid}</td><td>{pct(fn.wrap_paid, fn.wrap_created)}</td></tr>
+                    </tbody>
+                  </table>
+                  <div className={styles.hint}>Fallos al leer el chat: {fn.chat_fail}. El paso «vieron el precio» solo cuenta desde que se activó el registro.</div>
+                </Block>
+              )}
               <Block title="Cupones y descuentos" empty={w.by_coupon.length === 0 ? "Sin compras en este rango." : undefined}>
                 <table className={styles.table}>
                   <thead><tr><th>Cupón</th><th>Compras</th><th>Ingresos</th></tr></thead>

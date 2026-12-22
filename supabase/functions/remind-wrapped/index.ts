@@ -14,6 +14,7 @@ const FROM_NAME = Deno.env.get("MAIL_FROM_NAME") ?? "Lazo";
 const SMTP_HOST = Deno.env.get("SMTP_HOST") ?? "smtp-relay.brevo.com";
 const SMTP_PORT = Number(Deno.env.get("SMTP_PORT") ?? "587");
 const SUPPORT = "contacto@tulazo.me";
+const TEST_ADDRESS = "jjramzul@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const RED = "#c1121f";
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const force = body?.force === true;
   const live = body?.live === true;
-  const testTo = typeof body?.test_to === "string" ? body.test_to.trim() : "";
+  const testTo = typeof body?.test_to === "string" ? body.test_to.trim().toLowerCase() : "";
 
   const smtpUser = Deno.env.get("SMTP_USER");
   const smtpPass = Deno.env.get("SMTP_PASS");
@@ -65,10 +66,15 @@ Deno.serve(async (req) => {
 
   // Muestra de prueba: solo a la dirección dada, no toca a nadie más ni marca nada.
   if (testTo) {
+    if (testTo !== TEST_ADDRESS) return json({ error: "test_address_only" }, 403);
     if (!transport) return json({ skipped: "no_smtp" });
     await send(testTo, `${SITE}/wrapped?utm_source=email&utm_campaign=recordatorio_wrapped`);
     return json({ test_sent: 1 });
   }
+
+  // Contar o enviar de verdad solo con la clave de servicio (la anon no basta).
+  const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!bearer || bearer !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) return json({ error: "forbidden" }, 403);
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }).format(new Date())) % 24;
   if (!force && (hour < 8 || hour >= 21)) return json({ skipped: "quiet_hours" });
