@@ -64,8 +64,7 @@ export default function WelcomePopup() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/3d/star.png" alt="" width={84} height={84} draggable={false} style={{ display: "block", margin: "-56px auto 8px", width: 84, height: "auto", filter: "drop-shadow(0 12px 18px rgba(0,0,0,.45))" }} />
         <h2 style={{ fontFamily: "var(--display)", fontSize: 30, lineHeight: 1, margin: "0 0 20px" }}>{who.name ? `Bienvenido, ${who.name}` : "Bienvenido a Lazo"}</h2>
-        <p style={{ margin: "0 0 8px", fontSize: 15, lineHeight: 1.45, opacity: .92 }}>Aquí los regalos se abren día a día y se quedan en el corazón.</p>
-        <p style={{ margin: "0 0 18px", fontSize: 15, lineHeight: 1.45, opacity: .92 }}>Gracias por dejarnos ser parte de una sorpresa para alguien que quieres.</p>
+        <p style={{ margin: "0 0 18px", fontSize: 15, lineHeight: 1.45, opacity: .92 }}>Hay regalos que se guardan en un cajón y otros que se guardan en el corazón. Hagamos de los segundos.</p>
         {who.askPromos && (
           <label style={{ display: "flex", gap: 10, alignItems: "flex-start", textAlign: "left", margin: "0 0 18px", padding: "12px 14px", borderRadius: 16, background: "rgba(255,255,255,.07)", cursor: "pointer", font: "500 14px/1.4 var(--body)" }}>
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} style={{ marginTop: 3, width: 18, height: 18, accentColor: "#ffd98a", flex: "none" }} />

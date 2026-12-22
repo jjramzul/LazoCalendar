@@ -425,7 +425,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
       {msg && <p role={msg.ok ? "status" : "alert"} className={`${styles.msg} ${msg.ok ? styles.ok : styles.bad}`}>{msg.text}</p>}
       <button type="button" className={styles.secondary} onClick={preview} disabled={saving || uploading}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>
-        {saving ? "Guardando…" : "Guardar y ver vista previa"}
+        {saving ? "Guardando…" : "Ver vista previa"}
       </button>
     </main>
   );

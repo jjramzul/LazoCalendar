@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { demoCalendar, demoLoad, getCalendar, monthLabel, type Calendar, type Day, type Kind } from "@/lib/api";
+import { demoCalendar, demoLoad, getCalendar, monthLabel, myCalendars, type Calendar, type Day, type Kind } from "@/lib/api";
 import EditSheet from "./EditSheet";
 import styles from "./CalendarView.module.css";
+import AddToCollection from "./AddToCollection";
+import { isSaved, saveWithNotice, userId, wasSkipped } from "@/lib/collection";
 
 const IMG: Record<Kind, [string, number]> = {
   texto: ["gift_green", 56],
@@ -132,6 +134,21 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
     toastTimer.current = setTimeout(() => setToast(null), 3200);
   }, [cal, offset]);
 
+  // Al abrir el último regalo, el calendario se guarda solo en la colección (con aviso y "Deshacer").
+  const autoSaved = useRef(false);
+  useEffect(() => {
+    if (demo || !cal || autoSaved.current) return;
+    if (cal.days.length === 0 || !cal.days.every((d) => d.status === "opened")) return;
+    autoSaved.current = true;
+    void (async () => {
+      if (wasSkipped("calendar", code) || !(await userId())) return;
+      const mine = await myCalendars();
+      if (mine?.calendars.some((c) => c.gift_code.toLowerCase() === code.toLowerCase())) return; // quien lo creó no lo "recibe"
+      if (await isSaved("calendar", code)) return;
+      await saveWithNotice({ kind: "calendar", ref: code, title: cal.title, from_name: cal.from_name }, true);
+    })();
+  }, [cal, code, demo]);
+
   const load = useCallback(async () => {
     try {
       let c: Calendar | null;
@@ -205,6 +222,8 @@ export default function CalendarView({ code, demo = false }: { code: string; dem
           <Tile key={shake?.n === d.position ? `${d.position}-${shake.id}` : d.position} d={d} base={base} isToday={d.position === today} onLocked={onLocked} shaking={shake?.n === d.position} />
         ))}
       </div>
+
+      {!demo && <AddToCollection item={{ kind: "calendar", ref: code, title: cal.title, from_name: cal.from_name }} label="Añadir este calendario a mi colección" />}
 
       {demo && (
         <div className={styles.demoBar} role="status">

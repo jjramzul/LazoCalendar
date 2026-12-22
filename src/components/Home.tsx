@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SlideToAct from "./SlideToAct";
+import NewGiftNotice from "./NewGiftNotice";
 import { supabase } from "@/lib/supabase";
 import styles from "./Home.module.css";
 
@@ -102,6 +103,7 @@ export default function Home() {
         <Link href="/crear" className={styles.create}>
           Crea tu propio calendario de regalos
         </Link>
+        <NewGiftNotice />
         <Link href="/wrapped" className={styles.wrapCard}>
           <img src="/3d/star.png" alt="" />
           <span>

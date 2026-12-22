@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
 import Banner from "./Banner";
 import WrappedBanner from "./wrapped/WrappedBanner";
+import EstanteriaBanner from "./estanteria/EstanteriaBanner";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion from "./CreatorOpinion";
 import { CardShare } from "./ShareBox";
@@ -16,6 +17,9 @@ import LockedPopup from "./LockedPopup";
 import MisWrapped from "./wrapped/MisWrapped";
 import { listMyWraps } from "@/lib/wrapped/api";
 import { setIntent } from "@/lib/intent";
+import { resolveAvatar } from "@/lib/avatars";
+import Avatar from "./Avatar";
+import AvatarPicker from "./AvatarPicker";
 import crear from "./Crear.module.css";
 import styles from "./Perfil.module.css";
 
@@ -34,22 +38,13 @@ function displayName(s: Session): string {
   return (n && n.trim()) || (s.user.email ?? "").split("@")[0] || "Tú";
 }
 
-function Santa({ size = 34 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6.2 9.6C6.2 5.8 8.6 3 12 3c2.2 0 3.9.9 5 2.5" />
-      <circle cx="19" cy="5.6" r="1.7" />
-      <path d="M5 10h14" />
-      <path d="M7 10v3.4c0 4 2.2 6.6 5 6.6s5-2.6 5-6.6V10" />
-      <path d="M9.4 15c1.4-.9 3.8-.9 5.2 0" />
-      <path d="M9.6 12.6h.01M14.4 12.6h.01" />
-    </svg>
-  );
-}
-
 function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | undefined; reload: () => void }) {
   const router = useRouter();
   const [name, setName] = useState(() => displayName(sess));
+  const [av, setAv] = useState(() => resolveAvatar(sess.user.id, sess.user.user_metadata as Record<string, unknown> | undefined));
+  const [pickAv, setPickAv] = useState(false);
+  const [avBusy, setAvBusy] = useState(false);
+  const [avErr, setAvErr] = useState("");
   const [editing, setEditing] = useState(false);
   const [sharedCode, setSharedCode] = useState("");
   const [lockCode, setLockCode] = useState("");
@@ -87,6 +82,17 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
     else setMkErr(true);
   }
 
+  async function saveAvatar(id: string, bg: string) {
+    if (avBusy) return;
+    setAvBusy(true);
+    setAvErr("");
+    const { error } = await supabase.auth.updateUser({ data: { avatar: id, avatar_bg: bg } });
+    setAvBusy(false);
+    if (error) return setAvErr("No se pudo guardar. Intenta de nuevo.");
+    setAv({ id, bg, chosen: true });
+    setPickAv(false);
+  }
+
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
     const n = draft.trim().slice(0, 40);
@@ -104,6 +110,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
     <main className={crear.page} data-bg="dark">
       {sharedCode && <CreatorOpinion code={sharedCode} password={null} trigger="share" />}
       {lockCode && <LockedPopup code={lockCode} onClose={() => setLockCode("")} />}
+      {pickAv && <AvatarPicker initial={av} saving={avBusy} error={avErr} onSave={(i, b) => void saveAvatar(i, b)} onClose={() => setPickAv(false)} />}
       <div className={crear.head}>
         <Link href="/" className={crear.round} aria-label="Volver al inicio">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
@@ -112,7 +119,12 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
       </div>
 
       <section className={styles.card}>
-        <div className={styles.avatar}><Santa /></div>
+        <div className={styles.avatarWrap}>
+          <Avatar id={av.id} bg={av.bg} size={76} />
+          <button type="button" className={styles.pencil} aria-label="Cambiar personaje" onClick={() => { setAvErr(""); setPickAv(true); }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+          </button>
+        </div>
         <div className={styles.who}>
           {editing ? (
             <form onSubmit={saveName} className={styles.nameForm}>
@@ -135,6 +147,8 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
         <div><b>{info ? list.length : "–"}</b><span>{list.length === 1 ? "calendario" : "calendarios"}</span></div>
         <div><b>{wrapCount ?? "–"}</b><span>{wrapCount === 1 ? "wrapped" : "wrappeds"}</span></div>
       </div>
+
+      <EstanteriaBanner />
 
       <h2 className={styles.h2}>Mis calendarios</h2>
       {info === undefined && <p className={crear.hint}>Cargando…</p>}

@@ -1,0 +1,8 @@
+.wrap{position:fixed;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;padding:0 16px;z-index:90;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:6px;max-width:440px;width:100%;padding:6px 8px 6px 6px;border-radius:999px;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;box-shadow:0 14px 30px rgba(20,6,12,.45);animation:in .3s cubic-bezier(.22,.9,.3,1) both}
+.msg{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:700;text-align:left;padding:8px 6px 8px 12px;cursor:pointer}
+.msg:disabled{cursor:default}
+.msg svg{flex:none;color:#cf3520}
+.undo{flex:none;border:0;border-radius:999px;background:#3a1224;color:#ffe3cf;font:inherit;font-size:14px;font-weight:800;padding:10px 16px;cursor:pointer}
+@keyframes in{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}

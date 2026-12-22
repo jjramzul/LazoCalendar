@@ -16,6 +16,7 @@ import { cleanPlaces } from "@/lib/map";
 import WordSearch from "./WordSearch";
 import Confetti from "./Confetti";
 import RetoReply from "./RetoReply";
+import AddToCollection from "./AddToCollection";
 import styles from "./GiftView.module.css";
 
 // El mapa (MapLibre) pesa bastante: solo se descarga cuando se abre un regalo de tipo "mapa".
@@ -477,6 +478,8 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
           </Link>
         </footer>
       )}
+
+      {!demo && <AddToCollection item={{ kind: "day", ref: code, position: day, title: cal.title, from_name: cal.from_name }} />}
     </main>
   );
 }

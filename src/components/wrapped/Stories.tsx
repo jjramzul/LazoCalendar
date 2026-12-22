@@ -28,7 +28,7 @@ function Locked({ first, text }: { first: string; text?: string }) {
   );
 }
 
-export default function Stories({ view, cardHref, onShare, only }: { view: WrappedView; cardHref?: string; onShare?: () => void; only?: string }) {
+export default function Stories({ view, cardHref, onShare, only, onFinished }: { view: WrappedView; cardHref?: string; onShare?: () => void; only?: string; onFinished?: () => void }) {
   const [iRaw, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -84,6 +84,11 @@ export default function Stories({ view, cardHref, onShare, only }: { view: Wrapp
     return false;
   };
   const music = useBgMusic(only ? undefined : view.music?.src, ownSound(i));
+  // Al llegar a la última pantalla se avisa una sola vez (el enlace público lo usa para guardarlo en la colección).
+  const finishedOnce = useRef(false);
+  useEffect(() => {
+    if (!only && !preview && onFinished && i === total - 1 && !finishedOnce.current) { finishedOnce.current = true; onFinished(); }
+  }, [i, total, only, preview, onFinished]);
   const go = useCallback((n: number) => setI(Math.max(0, Math.min(total - 1, n))), [total]);
 
   // Más tiempo donde suena una canción; la carta en audio/video no avanza sola.

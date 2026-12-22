@@ -2,6 +2,10 @@
 .page::before{content:"";position:fixed;inset:0;z-index:-1;background:inherit}
 .dark{background:radial-gradient(90% 30% at 50% 0%,rgba(214,70,40,.4),transparent 72%),radial-gradient(70% 24% at 0% 70%,rgba(18,144,74,.24),transparent 70%),#231612}
 .green{background:radial-gradient(110% 55% at 50% 44%,#14a352 0%,#0b6a38 42%,#07331f 100%)}
+/* Pantalla de "¿Listo para abrirlo?": los componentes no se mueven; solo se empuja el pie de página hacia abajo para que el verde llene toda la pantalla (incluso bajo la barra flotante de Safari). */
+.green{margin-bottom:calc(100lvh - 100dvh + 64px + env(safe-area-inset-bottom))}
+/* El verde cubre solo la página (no es fijo): si fuera fijo, al llegar al final se veía verde debajo del pie de página. Lo de bajo la barra de Safari lo cubre el fondo del html. */
+.green::before{position:absolute;inset:0;height:auto;background:inherit}
 .top{display:flex;align-items:center;justify-content:space-between;height:44px}
 .round{width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
 .pill{height:40px;padding:0 18px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);display:inline-flex;align-items:center;font-size:15px;font-weight:700}

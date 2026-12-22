@@ -81,8 +81,13 @@ html:has([data-bg="dark"]) {
   background: radial-gradient(90% 30% at 50% 0%, rgba(214, 70, 40, 0.4), transparent 72%), #231612;
 }
 html:has([data-bg="green"]) {
-  background: #07331f;
+  /* Verde en todo el documento y, justo debajo del final (rebote al hacer scroll abajo), el color del pie de página. */
+  background: linear-gradient(#07331f, #07331f) top / 100% calc(100% - 1px) no-repeat, #231612;
 }
-
+body:has([data-bg="green"]) {
+  /* Safari tiñe lo que queda bajo la barra inferior con el fondo del body: verde mientras haya página (todo el cuerpo) y,
+     más allá del final (debajo del pie de página), el color del pie. */
+  background: linear-gradient(#07331f, #07331f) top / 100% 100% no-repeat, #231612;
+}
 /* Se quitó la banda fija de arriba (body::before, color sólido #231612 con fundido): al bajar se veía como una raya
    oscura sobre los fondos rojos, justo bajo la barra de estado. */

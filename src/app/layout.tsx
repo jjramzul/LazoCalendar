@@ -14,6 +14,7 @@ import WelcomePopup from "@/components/WelcomePopup";
 import TopBanners from "@/components/TopBanners";
 import WrappedPopup from "@/components/WrappedPopup";
 import SiteFooter from "@/components/SiteFooter";
+import CollectionToast from "@/components/CollectionToast";
 
 export const metadata: Metadata = {
   title: "Lazo — regalos que se abren día a día",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ConsentSync />
         <WelcomePopup />
         </Suspense>
+        <CollectionToast />
       </body>
     </html>
   );
