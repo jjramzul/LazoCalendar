@@ -84,6 +84,12 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
     } else {
       const { data, error } = await supabase.auth.signUp({ email: mail, password: pw });
       if (error) setErr(nice(error.message));
+      // Con un correo que ya tiene cuenta, Supabase no da error: devuelve un usuario sin identidades y no manda código.
+      else if (data.user && (data.user.identities?.length ?? 1) === 0) {
+        setErr("Ese correo ya tiene cuenta. Entra con tu contraseña o con Google.");
+        setMode("in");
+        setPw2("");
+      }
       else if (!data.session) { setStep("code"); setCode(""); startCooldown(); }
     }
     setBusy(false);
