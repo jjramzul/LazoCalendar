@@ -67,6 +67,11 @@ export async function wrapQuote(wrapId: string, coupon = ""): Promise<{ quote?: 
   return r.data ? { quote: r.data } : { error: msg(r.error) };
 }
 
+/** Registra un paso del embudo (ver precio, fallo al leer el chat). Nunca estorba: si falla, se ignora. */
+export async function wrapLog(event: "price_view" | "pay_start" | "chat_parse_fail", wrapId?: string | null, meta?: Record<string, string | number>): Promise<void> {
+  try { await supabase.rpc("wrap_log", { p_event: event, p_wrap_id: wrapId ?? null, p_meta: meta ?? {} }); } catch { /* se ignora */ }
+}
+
 export { tokenizeCard };
 
 export async function wrapPay(q: WrapQuote, p: PayMethod): Promise<{ purchase_id?: string; error?: string }> {

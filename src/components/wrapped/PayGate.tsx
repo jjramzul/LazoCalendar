@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { money } from "@/lib/api";
-import { wrapQuote, type WrapQuote } from "@/lib/wrapped/api";
+import { wrapLog, wrapQuote, type WrapQuote } from "@/lib/wrapped/api";
 import pay from "./WrappedPay.module.css";
 
 const cache = new Map<string, { at: number; p: ReturnType<typeof wrapQuote> }>();
@@ -26,7 +26,7 @@ export default function PayGate({ id, onClose }: { id: string; onClose: () => vo
     let alive = true;
     void prefetchGate(id).then((r) => {
       if (!alive) return;
-      if (r.quote) setAsk(r.quote); else router.push(`/wrapped/${id}/pagar`);
+      if (r.quote) { setAsk(r.quote); void wrapLog("price_view", id); } else router.push(`/wrapped/${id}/pagar`);
     });
     return () => { alive = false; };
   }, [id, router]);

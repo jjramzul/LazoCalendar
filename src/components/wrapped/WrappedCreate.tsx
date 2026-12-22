@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AuthScreen } from "@/components/Auth";
-import { createWrap, getWrapEdit, listMyWraps, saveWrap, type WrapItem } from "@/lib/wrapped/api";
+import { createWrap, getWrapEdit, listMyWraps, saveWrap, wrapLog, type WrapItem } from "@/lib/wrapped/api";
 import { draftFromStats, emptyDraft, phraseFromExcerpt, sameName, swapPeople, type Draft } from "@/lib/wrapped/build";
 import { phraseCandidates, planCandidates } from "@/lib/wrapped/extract";
 import { parseChat } from "@/lib/wrapped/parseChat";
@@ -195,6 +195,7 @@ function WrappedCreateInner({ onFresh }: { onFresh: () => void }) {
       ingest(raw);
     } catch (e) {
       setStep("start");
+      void wrapLog("chat_parse_fail", wrapId, { code: e instanceof ChatFileError ? String(e.code) : "other" });
       setErr(e instanceof ChatFileError ? READ_ERR[e.code] : "No pude leer el archivo.");
     }
   }
