@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { setMarketing } from "@/lib/api";
+import { myCalendars, setMarketing } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { PENDING_KEY } from "./Auth";
 
@@ -15,8 +15,8 @@ type Who = { uid: string; name: string; askPromos: boolean };
 
 /**
  * Bienvenida emotiva que sale una sola vez, justo después de crear la cuenta, en la página adonde lleve el registro.
- * Con Google (que salta directo sin mostrar la casilla) vuelve a ofrecer «novedades y promociones», sin marcar.
- * Con correo y contraseña la persona ya vio esa casilla en el formulario, así que no se le vuelve a preguntar.
+ * Ofrece «novedades y promociones» (casilla sin marcar) a quien aún no las tiene activadas, entre con Google o con correo.
+ * Si ya las activó, por ejemplo marcando la casilla del formulario, ese bloque no aparece.
  */
 export default function WelcomePopup() {
   const path = usePathname();
@@ -36,10 +36,12 @@ export default function WelcomePopup() {
       try { if (localStorage.getItem(key(u.id))) return; } catch { /* sin almacenamiento */ }
       const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
       const full = String(meta.full_name ?? meta.name ?? "").trim();
-      const google = u.app_metadata?.provider === "google" || (u.identities ?? []).some((i) => i.provider === "google");
-      let already = false; // marcó la casilla en el formulario antes de usar Google
+      let already = false; // marcó la casilla en el formulario y aún se está guardando
       try { already = localStorage.getItem(PENDING_KEY) === "1"; } catch { /* sin almacenamiento */ }
-      setWho({ uid: u.id, name: full.split(/\s+/)[0] ?? "", askPromos: google && !already });
+      const info = already ? null : await myCalendars();
+      if (!alive) return;
+      // La casilla sale siempre que las novedades no estén activadas, entre con Google o con correo.
+      setWho({ uid: u.id, name: full.split(/\s+/)[0] ?? "", askPromos: !already && !info?.marketing });
     }
     void check();
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { if (s) void check(); });
