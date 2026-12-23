@@ -12,3 +12,6 @@
   .footer{grid-template-columns:1fr auto 1fr;padding-left:32px;padding-right:32px}
   .contact{grid-column:auto;justify-content:flex-end;gap:14px}
 }
+.nativity{grid-column:1 / -1;display:flex;align-items:flex-end;margin:4px -18px max(14px, env(safe-area-inset-bottom));color:rgba(255,241,227,.4)}
+.nativity i{flex:1;height:1.5px;margin-bottom:3.9px;background:currentColor}
+.nativity svg{flex:none;display:block;height:50px;width:auto}

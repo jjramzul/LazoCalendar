@@ -26,6 +26,13 @@ export default function SiteFooter() {
         </div>
         <a href={`mailto:${SELLER.email}`} className={styles.mail}>{SELLER.email}</a>
       </div>
+      <div className={styles.nativity} role="img" aria-label="Dibujo de una sola línea: María, el niño Jesús en el pesebre bajo la estrella, y José con su bastón">
+        <i aria-hidden="true" />
+        <svg viewBox="0 0 240 64" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path vectorEffect="non-scaling-stroke" d="M0 58H16C22 58 24 48 30 42C32 38 30 32 33 26C36 18 44 18 47 25C49 30 46 35 43 38C49 42 57 44 63 46C65 50 67 56 68 58H80L84 49H91C91 43 94 40 98 40V27L101 22L107 21L103 16L104 10L98 13L92 10L93 16L89 21L95 22L98 27V40C102 40 105 43 105 49H112L116 58H138C144 58 147 48 152 40C151 35 150 30 153 25C156 18 164 18 167 24C169 29 166 34 164 38C170 44 174 52 176 58H186V16C186 8 195 8 195 14C195 8 186 8 186 16V58H240" />
+        </svg>
+        <i aria-hidden="true" />
+      </div>
     </footer>
   );
 }
