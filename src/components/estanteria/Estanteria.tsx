@@ -4,25 +4,45 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Shelf3D from "./Shelf3D";
-import { KIND_LABEL, itemHref, listItems, markAllSeen, notifyCollection, removeItem, saveItem, type CollectionItem } from "@/lib/collection";
+import { KIND_LABEL, itemHref, listItems, markAllSeen, notifyCollection, removeItem, saveItem, userId, type CollectionItem } from "@/lib/collection";
 import s from "./Estanteria.module.css";
 import { DECOR_KINDS, NO_DECOR, floorsFor } from "@/lib/estanteria/shelfBuild";
 import { CATALOG, COLORS, DEFAULT_ITEMS, DEFS, FLOORS, GARLANDS, WALLS, roomBgWide, type Cat, type Item } from "@/lib/estanteria/art";
 
+import { getMyShelf, ownerName, saveMyShelf, type MyShelf, type ShelfLayout } from "@/lib/shelfShare";
+
+export type SharedShelf = { name: string | null; layout: ShelfLayout; gifts: number };
 const KEY = "lazo.estanteria.v1";
 type Saved = { items: Item[]; wall: string; floor: string; gifts: number; garland: string; slots: Record<string, string> };
 const DEF_STATE: Saved = { items: DEFAULT_ITEMS, wall: "crema", floor: "roble", gifts: 12, garland: "luces", slots: {} };
+const num = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+/** Limpia una decoración venga de donde venga (también la de un link público): solo valores conocidos y números acotados. */
+function cleanItems(a: unknown): Item[] | null {
+  if (!Array.isArray(a)) return null;
+  return a.slice(0, 200).flatMap((r, n) => {
+    const i = (r ?? {}) as Record<string, unknown>;
+    if (typeof i.kind !== "string" || !CATALOG.some((d) => d.kind === i.kind)) return [];
+    const c = typeof i.c === "string" && (i.c === "" || /^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/.test(i.c)) ? i.c : "";
+    return [{ id: typeof i.id === "string" && /^[\w.-]{1,40}$/.test(i.id) ? i.id : `x${n}`, kind: i.kind, x: num(i.x, -100, 500, 195), y: num(i.y, -100, 950, 640), s: num(i.s, 0.2, 4, 1), c, layer: i.layer === "back" ? "back" : "front" } as Item];
+  });
+}
+function fromPartial(p: ShelfLayout | Record<string, unknown>, gifts = 12): Saved {
+  const q = p as Record<string, unknown>;
+  return {
+    items: cleanItems(q.items) ?? DEF_STATE.items,
+    wall: WALLS.some((w) => w.id === q.wall) ? (q.wall as string) : "crema",
+    floor: FLOORS.some((f) => f.id === q.floor) ? (q.floor as string) : "roble",
+    gifts: Math.max(0, Math.min(60, Number(gifts))),
+    garland: GARLANDS.some((g) => g.id === q.garland) ? (q.garland as string) : "luces",
+    slots: q.slots && typeof q.slots === "object" ? Object.fromEntries(Object.entries(q.slots as Record<string, unknown>).filter(([, v]) => v === NO_DECOR || DECOR_KINDS.some((d) => d.id === v))) as Record<string, string> : {},
+  };
+}
 function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEF_STATE;
-    const p = JSON.parse(raw) as Partial<Saved>;
-    return {
-      items: Array.isArray(p.items) ? p.items.filter((i) => CATALOG.some((d) => d.kind === i.kind)) : DEF_STATE.items,
-      wall: p.wall ?? "crema", floor: p.floor ?? "roble", gifts: Math.max(0, Math.min(60, Number(p.gifts ?? 12))),
-      garland: GARLANDS.some((g) => g.id === p.garland) ? (p.garland as string) : "luces",
-      slots: p.slots && typeof p.slots === "object" ? Object.fromEntries(Object.entries(p.slots).filter(([, v]) => v === NO_DECOR || DECOR_KINDS.some((d) => d.id === v))) : {},
-    };
+    const p = JSON.parse(raw) as Record<string, unknown>;
+    return fromPartial(p, Number(p.gifts ?? 12));
   } catch { return DEF_STATE; }
 }
 const def = (k: string) => CATALOG.find((d) => d.kind === k)!;
@@ -59,8 +79,9 @@ function protoInfo(i: number): { kind: string; from: string | null } {
   return { kind: i % 3 === 2 ? "Wrapped 2026" : "Calendario de adviento", from: i % 4 === 3 ? null : "Juan" };
 }
 
-export default function Estanteria() {
-  const [init] = useState(load);
+export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
+  const [init] = useState<Saved>(() => (shared ? fromPartial(shared.layout, shared.gifts) : load()));
+  const [hadLocal] = useState(() => { try { return !!localStorage.getItem(KEY); } catch { return true; } });
   const [items, setItems] = useState<Item[]>(init.items);
   const [wall, setWall] = useState(init.wall);
   const [floor, setFloor] = useState(init.floor);
@@ -70,18 +91,20 @@ export default function Estanteria() {
   const [protoGifts, setGifts] = useState(init.gifts);
   // La estantería dibuja máximo 60 regalos (los más recientes); la colección completa se conserva.
   const shown = real.slice(-60);
-  const gifts = proto ? protoGifts : shown.length;
+  const gifts = shared ? Math.min(60, shared.gifts) : proto ? protoGifts : shown.length;
   const giftInfo = (i: number): { kind: string; from: string | null } => {
     if (proto) return protoInfo(i);
     const it = shown[i];
     return it ? { kind: KIND_LABEL[it.kind], from: it.from_name } : { kind: "Regalo", from: null };
   };
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    if (shared) return;
     if (new URLSearchParams(window.location.search).get("proto") === "1") { queueMicrotask(() => setProto(true)); return; }
     let alive = true;
-    void listItems().then((l) => { if (alive) setReal(l); void markAllSeen(); });
+    void listItems().then((l) => { if (alive) { setReal(l); setLoaded(true); } void markAllSeen(); });
     return () => { alive = false; };
-  }, []);
+  }, [shared]);
   const [garland, setGarland] = useState(init.garland);
   const [slots, setSlots] = useState<Record<string, string>>(init.slots);
   const [garlandSel, setGarlandSel] = useState(false);
@@ -105,7 +128,75 @@ export default function Estanteria() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seq = useRef(Math.max(0, ...init.items.map((i) => Number(/^n(\d+)$/.exec(i.id)?.[1] ?? 0))));
 
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ items, wall, floor, gifts, garland, slots })); } catch {} }, [items, wall, floor, gifts, garland, slots]);
+  useEffect(() => { if (shared) return; try { localStorage.setItem(KEY, JSON.stringify({ items, wall, floor, gifts, garland, slots })); } catch {} }, [items, wall, floor, gifts, garland, slots, shared]);
+
+  // Cuenta: la decoración se guarda también en la cuenta (sirve en otro teléfono y para el link público).
+  const [logged, setLogged] = useState<boolean | null>(null);
+  const [myShelf, setMyShelf] = useState<MyShelf | null>(null);
+  const [ready, setReady] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (shared || proto) return;
+    let alive = true;
+    void (async () => {
+      const uid = await userId();
+      if (!alive) return;
+      setLogged(!!uid);
+      if (!uid) return;
+      const my = await getMyShelf();
+      if (!alive) return;
+      setMyShelf(my);
+      if (my?.layout && !hadLocal) {
+        const l = fromPartial(my.layout);
+        setItems(l.items); setWall(l.wall); setFloor(l.floor); setGarland(l.garland); setSlots(l.slots);
+      }
+      setReady(true);
+    })();
+    return () => { alive = false; };
+  }, [shared, proto, hadLocal]);
+  useEffect(() => {
+    if (shared || proto || !ready || !loaded) return;
+    const id = setTimeout(() => { void ownerName().then((n) => saveMyShelf({ items, wall, floor, garland, slots }, shown.length, n).then((m) => { if (m) setMyShelf(m); })); }, 1500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, wall, floor, garland, slots, shown.length, ready, loaded]);
+  const setShared = async (on: boolean) => {
+    setShareBusy(true);
+    const m = await saveMyShelf({ items, wall, floor, garland, slots }, shown.length, await ownerName(), on);
+    setShareBusy(false);
+    if (m) setMyShelf(m); else notifyCollection({ text: "No pude cambiar el link. Inténtalo otra vez." });
+  };
+  const link = myShelf ? `${typeof location !== "undefined" ? location.origin : ""}/e/${myShelf.code}` : "";
+  const copyLink = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
+  const shareLink = async () => { try { if (navigator.share) await navigator.share({ title: "Mi estantería · Lazo", text: "Mira mi estantería en Lazo", url: link }); else await copyLink(); } catch {} };
+
+  // Historial para deshacer / rehacer cambios de decoración (se reinicia al entrar a editar).
+  type Snap = { items: Item[]; wall: string; floor: string; garland: string; slots: Record<string, string> };
+  type Hist = { stack: Snap[]; idx: number };
+  const [hist, setHist] = useState<Hist>({ stack: [], idx: 0 });
+  const applying = useRef(false);
+  const snapNow = (): Snap => ({ items, wall, floor, garland, slots });
+  const same = (a: Snap, b: Snap) => a.items === b.items && a.wall === b.wall && a.floor === b.floor && a.garland === b.garland && JSON.stringify(a.slots) === JSON.stringify(b.slots);
+  const pushH = (h: Hist, cur: Snap): Hist => (h.stack.length && same(h.stack[h.idx], cur) ? h : { stack: [...h.stack.slice(0, h.idx + 1), cur].slice(-60), idx: Math.min(h.idx + 1, 59) });
+  useEffect(() => {
+    if (mode !== "editar") return;
+    if (applying.current) { applying.current = false; return; }
+    const cur: Snap = { items, wall, floor, garland, slots };
+    const id = setTimeout(() => setHist((h) => pushH(h, cur)), 250);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, wall, floor, garland, slots]);
+  const applySnap = (sn: Snap) => {
+    applying.current = true;
+    setItems(sn.items); setWall(sn.wall); setFloor(sn.floor); setGarland(sn.garland); setSlots(sn.slots);
+    setSelId(null); setSlotSel(null); setGarlandSel(false); setGiftSel(null);
+  };
+  const undo = () => { const h = pushH(hist, snapNow()); if (h.idx > 0) { applySnap(h.stack[h.idx - 1]); setHist({ ...h, idx: h.idx - 1 }); } };
+  const redo = () => { if (hist.idx < hist.stack.length - 1) { applySnap(hist.stack[hist.idx + 1]); setHist({ ...hist, idx: hist.idx + 1 }); } };
+  const canUndo = hist.idx > 0 || (hist.stack.length > 0 && !same(hist.stack[hist.idx], snapNow()));
+  const canRedo = hist.idx < hist.stack.length - 1;
 
   const floors = floorsFor(gifts);
   const sel = items.find((i) => i.id === selId) ?? null;
@@ -145,13 +236,6 @@ export default function Estanteria() {
   const patch = (p: Partial<Item>) => selId && setItems((a) => a.map((i) => (i.id === selId ? { ...i, ...p } : i)));
   const remove = () => { setItems((a) => a.filter((i) => i.id !== selId)); setSelId(null); };
   const dup = () => { if (!sel) return; seq.current += 1; const c = { ...sel, id: `n${seq.current}`, x: Math.min(380, sel.x + 22), y: Math.min(830, sel.y + 16) }; setItems((a) => [...a, c]); setSelId(c.id); };
-  const share = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: "Mi estantería · Lazo", url: location.href });
-      else await navigator.clipboard.writeText(location.href);
-    } catch {}
-  };
-
   const renderItem = (it: Item) => {
     const d = def(it.kind), [bx, by, bw, bh] = d.bbox;
     return (
@@ -187,7 +271,7 @@ export default function Estanteria() {
           </svg>
           {decorating && <div data-lz-garland="" className={s.garlandHit} onClick={() => { setGarlandSel(true); setSlotSel(null); setSelId(null); if (sheet && !closing) closeSheet(); }} />}
           <Shelf3D gifts={gifts} overrides={slots} editing={decorating} paused={!!bubble}
-            onGift={(i, x, y) => setBubble({ i, x, y })}
+            onGift={(i, x, y) => { if (!shared) setBubble({ i, x, y }); }}
             onGiftEdit={proto ? undefined : (i) => { setGiftSel({ i, ask: false }); setSlotSel(null); setGarlandSel(false); setSelId(null); if (sheet && !closing) closeSheet(); }}
             onSlot={(id, kind) => { setSlotSel({ id, kind }); setGarlandSel(false); setSelId(null); if (sheet && !closing) closeSheet(); }}
             onEmpty={() => { setSelId(null); setSlotSel(null); setGiftSel(null); }} />
@@ -212,10 +296,16 @@ export default function Estanteria() {
         </div>
         <div className={s.ui}>
 
-          {!decorating && (
+          {shared && (
+            <div className={s.head}>
+              <div className={`${s.titlePill} ${s.titleOne}`}><h1 className={s.title}>{shared.name ? `Estantería de ${shared.name}` : "Una estantería de Lazo"}</h1><p className={s.sub}>{gifts} {gifts === 1 ? "regalo" : "regalos"}</p></div>
+            </div>
+          )}
+          {shared && <Link href="/crear" className={s.sharedCta}>Crea tu propio calendario de regalos</Link>}
+          {!decorating && !shared && (
             <div className={s.head}>
               <Link href="/" className={s.back} aria-label="Volver">{ic("M15 5l-7 7 7 7")}</Link>
-              <div className={s.titlePill}><h1 className={s.title}>Mi estantería</h1><p className={s.sub}>{!proto && real.length > gifts ? `${gifts} de ${real.length}` : gifts} regalos · {floors} pisos</p></div>
+              <div className={s.titlePill}><h1 className={s.title}>Mi estantería</h1><p className={s.sub}>{!proto && real.length > gifts ? `${gifts} de ${real.length}` : gifts} {gifts === 1 ? "regalo" : "regalos"} · {floors} {floors === 1 ? "piso" : "pisos"}</p></div>
               <button type="button" className={s.infoBtn} onClick={() => { setInfo(true); setBubble(null); }} aria-label="Información sobre tu estantería">i</button>
             </div>
           )}
@@ -223,9 +313,43 @@ export default function Estanteria() {
             <div className={s.head}><h1 className={s.decTitle}>Editar</h1><button className={s.doneBtn} onClick={() => { setMode("ver"); setMoveHint(false); setGarlandSel(false); setGiftSel(null); setSlotSel(null); setSelId(null); setSheet(false); setClosing(false); }}>Listo</button></div>
           )}
 
+          {shareOpen && (
+            <div className={s.infoBack} onClick={() => setShareOpen(false)} role="presentation">
+              <div className={s.infoCard} role="dialog" aria-modal="true" aria-label="Compartir tu estantería" onClick={(e) => e.stopPropagation()}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/3d/gift_red.png" alt="" width={96} height={96} draggable={false} className={s.infoGift} />
+                <h2>Comparte tu estantería</h2>
+                {logged === false ? (
+                  <>
+                    <p>Crea tu cuenta gratis para compartir tu estantería con un link.</p>
+                    <Link href="/perfil" className={s.infoOkLink}>Crear mi cuenta</Link>
+                  </>
+                ) : !myShelf?.enabled ? (
+                  <>
+                    <p>Cualquiera con el link podrá ver tu estantería y tu nombre, sin crear cuenta. No podrá abrir tus regalos ni ver de quién son: solo cuántos tienes.</p>
+                    <button type="button" className={s.infoOk} disabled={shareBusy || logged === null} onClick={() => void setShared(true)}>{shareBusy ? "Creando…" : "Crear link"}</button>
+                  </>
+                ) : (
+                  <>
+                    <p>Cualquiera con este link puede ver tu estantería. Se actualiza solo cuando la cambias.</p>
+                    <div className={s.shareLink}>{link}</div>
+                    <div className={s.shareRow}>
+                      <button type="button" className={s.infoOk} onClick={() => void copyLink()}>{copied ? "Copiado" : "Copiar link"}</button>
+                      <button type="button" className={`${s.infoOk} ${s.infoGhost}`} onClick={() => void shareLink()}>Compartir</button>
+                    </div>
+                    <button type="button" className={s.shareStop} disabled={shareBusy} onClick={() => void setShared(false)}>{shareBusy ? "Apagando…" : "Dejar de compartir"}</button>
+                  </>
+                )}
+                <button type="button" className={s.shareClose} onClick={() => setShareOpen(false)}>Ahora no</button>
+              </div>
+            </div>
+          )}
+
           {info && (
             <div className={s.infoBack} onClick={() => setInfo(false)} role="presentation">
               <div className={s.infoCard} role="dialog" aria-modal="true" aria-label="Sobre tu estantería" onClick={(e) => e.stopPropagation()}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/3d/gift_red.png" alt="" width={96} height={96} draggable={false} className={s.infoGift} />
                 <h2>Tu estantería</h2>
                 <p>Aquí viven los regalos que te dan en Lazo. Cada regalo que guardas se pone en un cajón. Toca uno para abrirlo, gira la estantería con el dedo y decórala a tu gusto con el lápiz.</p>
                 <h3>Cómo se agregan</h3>
@@ -251,7 +375,7 @@ export default function Estanteria() {
             </div>
           )}
 
-          {!decorating && (
+          {!decorating && !shared && (
             <>
               {proto && <div className={`${s.stepper} ${stepOpen ? s.stepperOpen : ""}`}>
                 <button className={s.stepBtn} onClick={() => setStepOpen((v) => !v)} aria-label={stepOpen ? "Minimizar prototipo" : "Prototipo: cantidad de regalos"} aria-expanded={stepOpen}>{stepOpen ? ic("M6 9l6 6 6-6") : <b>{gifts}</b>}</button>
@@ -265,8 +389,8 @@ export default function Estanteria() {
                   </>
                 )}
               </div>}
-              <button className={`${s.corner} ${s.cornerL}`} aria-label="Editar" onClick={() => { setMode("editar"); setTurnHint(false); setMoveHint(true); setBubble(null); setToast(null); }}>{ic("M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z")}</button>
-              <button className={`${s.corner} ${s.cornerR}`} aria-label="Compartir" onClick={share}>{ic("M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z")}</button>
+              <button className={`${s.corner} ${s.cornerL}`} aria-label="Editar" onClick={() => { setHist({ stack: [snapNow()], idx: 0 }); setMode("editar"); setTurnHint(false); setMoveHint(true); setBubble(null); setToast(null); }}>{ic("M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z")}</button>
+              <button className={`${s.corner} ${s.cornerR}`} aria-label="Compartir" onClick={() => { setShareOpen(true); setBubble(null); }}>{ic("M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z")}</button>
             </>
           )}
 
@@ -337,6 +461,8 @@ export default function Estanteria() {
                   </div>
                 </div>
               )}
+              <button className={`${s.corner} ${s.cornerRedo} ${canRedo ? s.cornerOn : s.cornerOff}`} aria-label="Rehacer" disabled={!canRedo} onClick={redo}>{ic("M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3")}</button>
+              <button className={`${s.corner} ${s.cornerUndo} ${canUndo ? s.cornerOn : s.cornerOff}`} aria-label="Deshacer" disabled={!canUndo} onClick={undo}>{ic("M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3")}</button>
               <button className={`${s.corner} ${s.cornerL}`} aria-label="Agregar objetos" onClick={() => { setTab("Muebles"); setSheet(true); setSelId(null); setSlotSel(null); setGarlandSel(false); }}>{ic("M12 5v14M5 12h14")}</button>
             </>
           )}

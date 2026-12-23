@@ -96,8 +96,8 @@
 }
 
 .selBtns{display:flex;gap:8px}
-.selMini{position:absolute;width:max-content;max-width:calc(100% - 32px);left:50%;transform:translateX(-50%);bottom:calc(-2px + env(safe-area-inset-bottom, 0px));display:flex;align-items:center;gap:6px;padding:4px 4px 4px 4px;border-radius:999px;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;box-shadow:0 10px 24px rgba(58,18,36,.4);animation:miniUp .36s cubic-bezier(.22,.9,.3,1) both}
-.selMiniMain{height:36px;white-space:nowrap;line-height:1.1;padding:0 10px 0 16px;border:0;background:transparent;color:#3a2118;font-family:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
+.selMini{position:absolute;width:max-content;left:calc(80px);right:calc(144px);margin:0 auto;max-width:calc(100% - 224px);bottom:calc(-2px + env(safe-area-inset-bottom, 0px));display:flex;align-items:center;gap:2px;padding:4px 4px 4px 4px;border-radius:999px;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;box-shadow:0 10px 24px rgba(58,18,36,.4);animation:miniUp .36s cubic-bezier(.22,.9,.3,1) both}
+.selMiniMain{height:36px;white-space:nowrap;line-height:1.1;padding:0 6px 0 14px;min-width:0;border:0;background:transparent;color:#3a2118;font-family:inherit;font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer}
 .selMini .selX{width:36px;height:36px}
 
 .sheet{animation:sheetUp .34s cubic-bezier(.22,.9,.3,1) both}
@@ -106,7 +106,7 @@
 @keyframes sheetDown{from{transform:none;opacity:1}to{transform:translateY(100%);opacity:.6}}
 @media (prefers-reduced-motion:reduce){.sheet,.sheetOut{animation-duration:.01s}}
 
-@keyframes miniUp{from{opacity:0;transform:translate(-50%,160%)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes miniUp{from{opacity:0;transform:translateY(160%)}to{opacity:1;transform:none}}
 @keyframes cardUp{from{opacity:0;transform:translateY(120%)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.selMini,.selCard{animation-duration:.01s}}
 
@@ -146,13 +146,29 @@
 
 .infoBtn{margin-left:auto;flex:none;width:calc(36px);height:calc(36px);border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(35,22,18,.35);color:#fff1e3;font:italic 700 calc(18px)/1 Georgia,serif;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:.5}
 .infoBtn:active{opacity:.9}
-.infoBack{position:absolute;inset:0;background:rgba(20,6,12,.55);display:flex;align-items:center;justify-content:center;padding:calc(24px);pointer-events:auto;animation:infoIn .2s ease-out}
-.infoCard{width:100%;max-height:100%;overflow:auto;border-radius:calc(28px);background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;padding:calc(22px);box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.infoCard h2{margin:0 0 calc(8px);font-family:var(--display);font-size:30px;line-height:1.05}
-.infoCard h3{margin:calc(14px) 0 calc(6px);font-size:15px;text-transform:uppercase;letter-spacing:.06em}
-.infoCard p,.infoCard li{font-size:15px;line-height:1.35;font-weight:600;margin:0}
-.infoCard ul{margin:0;padding-left:calc(18px);display:flex;flex-direction:column;gap:calc(6px)}
-.infoNote{margin-top:calc(12px)!important;font-size:13px!important;color:#5a3a2e}
-.infoOk{margin-top:calc(16px);width:100%;min-height:calc(48px);border:0;border-radius:999px;background:#3a1224;color:#ffe3cf;font:inherit;font-size:16px;font-weight:800;cursor:pointer}
-@keyframes infoIn{from{opacity:0}to{opacity:1}}
 .giftNote{margin:calc(6px) 0 calc(10px);font-size:14px;font-weight:600;color:#5a3a2e}
+.cornerRedo{right:calc(20px)}
+.cornerUndo{right:calc(84px)}
+.cornerOn{background:#cf3520;box-shadow:0 10px 28px rgba(207,53,32,.45)}
+.cornerOff{background:rgba(120,112,108,.55);color:rgba(255,241,227,.55);box-shadow:none;cursor:default;border:1.5px solid rgba(255,255,255,.18)}
+.titleOne{min-width:0;flex:1}
+.titleOne .title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sharedCta{position:absolute;left:calc(20px);right:calc(20px);bottom:calc(14px + env(safe-area-inset-bottom, 0px));display:flex;align-items:center;justify-content:center;min-height:calc(52px);border-radius:999px;background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118;font-size:16px;font-weight:800;text-decoration:none;box-shadow:0 12px 26px rgba(20,6,12,.4);pointer-events:auto}
+.infoBack{position:absolute;inset:0;z-index:20;background:rgba(10,5,4,.7);display:grid;place-items:center;padding:60px 20px 20px;overflow-y:auto;pointer-events:auto;animation:infoIn .25s ease}
+.infoCard{position:relative;width:min(100%,380px);margin:auto;text-align:center;padding:26px 22px 18px;border-radius:26px;color:#fff1e3;background:linear-gradient(160deg,#4a1a2c,#2a0f1a);border:1px solid rgba(255,217,138,.4);font-family:var(--body);animation:infoRise .35s cubic-bezier(.2,.9,.25,1.05)}
+.infoGift{display:block;margin:-58px auto 6px;width:96px;height:auto;pointer-events:none;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
+.infoCard h2{margin:0 0 16px;font-family:var(--display);font-weight:400;font-size:32px;line-height:1;color:#fff1e3}
+.infoCard h3{margin:14px 0 6px;font-size:13px;font-weight:700;letter-spacing:.02em;color:#ffd98a}
+.infoCard p,.infoCard li{margin:0;font-size:15px;line-height:1.45;opacity:.92}
+.infoCard ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.infoNote{margin-top:12px!important;font-size:13px!important;opacity:.7!important}
+.infoOk,.infoOkLink{display:block;width:100%;margin-top:18px;padding:14px;border:0;border-radius:999px;background:#cf3520;color:#fff;font:700 16px var(--body);text-align:center;text-decoration:none;cursor:pointer}
+.infoOk:disabled{opacity:.55}
+.infoGhost{background:transparent!important;border:1.5px solid rgba(255,241,227,.5)!important}
+.shareLink{margin-top:14px;padding:12px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(255,217,138,.4);color:#ffd98a;font-size:13px;font-weight:700;word-break:break-all}
+.shareRow{display:flex;gap:10px;margin-top:12px}
+.shareRow .infoOk{margin-top:0}
+.shareStop,.shareClose{display:block;margin:12px auto 0;padding:6px 10px;border:0;background:none;color:#fff1e3;opacity:.7;font:600 14px var(--body);text-decoration:underline;cursor:pointer}
+@keyframes infoIn{from{opacity:0}to{opacity:1}}
+@keyframes infoRise{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.infoBack,.infoCard{animation:none}}

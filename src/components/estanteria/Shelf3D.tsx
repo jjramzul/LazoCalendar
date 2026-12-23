@@ -59,12 +59,12 @@ export default function Shelf3D({ gifts, overrides, editing, paused = false, onG
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) vel = 0;
-    let drag = false, lastX = 0, moved = 0, t0 = 0, lastT = 0;
+    let drag = false, lastX = 0, moved = 0, t0 = 0, lastT = 0, idleAt = performance.now();
     const loop = () => {
       if (!alive) return;
       raf = requestAnimationFrame(loop);
       if (!visible) return;
-      if (!drag) { rot += vel; vel *= 0.94; if (Math.abs(vel) < 0.0004) vel = 0; if (!reduce && !cur.current.editing && !cur.current.paused) rot += 0.0009; }
+      if (!drag) { rot += vel; vel *= 0.94; if (Math.abs(vel) < 0.0004) vel = 0; if (!reduce && !cur.current.editing && !cur.current.paused) { const k = Math.max(0, Math.min(1, (performance.now() - idleAt - 3000) / 1500)); rot += 0.0009 * k; } }
       if (built) built.group.rotation.y = rot;
       renderer.render(scene, cam);
     };
@@ -91,7 +91,7 @@ export default function Shelf3D({ gifts, overrides, editing, paused = false, onG
           return;
         }
       }
-      drag = true; lastX = ev.clientX; moved = 0; t0 = performance.now(); lastT = t0; vel = 0;
+      drag = true; lastX = ev.clientX; moved = 0; t0 = performance.now(); lastT = t0; vel = 0; idleAt = t0;
       canvas.setPointerCapture(ev.pointerId);
     };
     const move = (ev: PointerEvent) => {
@@ -99,11 +99,11 @@ export default function Shelf3D({ gifts, overrides, editing, paused = false, onG
       const r = el.getBoundingClientRect(), dx = ev.clientX - lastX, k = BOX.w / r.width;
       const d = (dx * k) / R * 1.0; rot += d; moved += Math.abs(dx);
       const now = performance.now(), dt = Math.max(8, now - lastT);
-      vel = (d / dt) * 16; lastX = ev.clientX; lastT = now;
+      vel = (d / dt) * 16; lastX = ev.clientX; lastT = now; idleAt = now;
     };
     const up = (ev: PointerEvent) => {
       if (!drag) return;
-      drag = false;
+      drag = false; idleAt = performance.now();
       if (performance.now() - lastT > 90) vel = 0;
       if (moved < 7 && performance.now() - t0 < 400 && built && cur.current.editing) {
         const { nx, ny } = toScene(ev), ray = new THREE.Raycaster();
@@ -133,11 +133,15 @@ export default function Shelf3D({ gifts, overrides, editing, paused = false, onG
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
     canvas.addEventListener("pointercancel", up);
+    const stuck = () => { if (drag) { drag = false; idleAt = performance.now(); } };
+    canvas.addEventListener("lostpointercapture", stuck);
+    window.addEventListener("blur", stuck);
 
     return () => {
       alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
       canvas.removeEventListener("pointerdown", down); canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerup", up); canvas.removeEventListener("pointercancel", up);
+      canvas.removeEventListener("lostpointercapture", stuck); window.removeEventListener("blur", stuck);
       if (built) built.dispose();
       renderer.dispose(); canvas.remove(); api.current = null;
     };

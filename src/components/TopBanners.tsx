@@ -11,7 +11,7 @@ const SLIDE_MS = 8000;
 // Franja delgada con mensajes que pasan solos. No sale al abrir un calendario (/c/...),
 // ni al crear (calendario o Wrapped), ni en el enlace privado del Wrapped; sí sale al editar un calendario y en sus respuestas.
 const hiddenOn = (path: string) => {
-  if (path === "/crear" || path === "/wrapped" || path.startsWith("/estanteria") || path.startsWith("/wrapped/v/")) return true;
+  if (path === "/crear" || path === "/wrapped" || path.startsWith("/estanteria") || path.startsWith("/e/") || path.startsWith("/wrapped/v/")) return true;
   if (path.startsWith("/c/")) return !/^\/c\/[^/]+\/(editar|respuestas)(\/|$)/.test(path);
   return false;
 };
