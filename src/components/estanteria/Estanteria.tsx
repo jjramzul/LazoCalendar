@@ -301,7 +301,7 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
               <div className={`${s.titlePill} ${s.titleOne}`}><h1 className={s.title}>{shared.name ? `Estantería de ${shared.name}` : "Una estantería de Lazo"}</h1><p className={s.sub}>{gifts} {gifts === 1 ? "regalo" : "regalos"}</p></div>
             </div>
           )}
-          {shared && <Link href="/crear" className={s.sharedCta}>Crea tu propio calendario de regalos</Link>}
+          {shared && <Link href="/crear" className={s.sharedCta}>Crea tus propios regalos</Link>}
           {!decorating && !shared && (
             <div className={s.head}>
               <Link href="/" className={s.back} aria-label="Volver">{ic("M15 5l-7 7 7 7")}</Link>
