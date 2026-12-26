@@ -13,6 +13,7 @@ import { getMyShelf, ownerName, saveMyShelf, type MyShelf, type ShelfLayout } fr
 
 export type SharedShelf = { name: string | null; layout: ShelfLayout; gifts: number };
 const KEY = "lazo.estanteria.v1";
+const OWNER_KEY = "lazo.estanteria.owner";
 type Saved = { items: Item[]; wall: string; floor: string; gifts: number; garland: string; slots: Record<string, string> };
 const DEF_STATE: Saved = { items: DEFAULT_ITEMS, wall: "crema", floor: "roble", gifts: 12, garland: "luces", slots: {} };
 const num = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
@@ -144,14 +145,21 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
       const uid = await userId();
       if (!alive) return;
       setLogged(!!uid);
-      if (!uid) return;
+      let owner: string | null = null;
+      try { owner = localStorage.getItem(OWNER_KEY); } catch {}
+      const apply = (l: Saved) => { setItems(l.items); setWall(l.wall); setFloor(l.floor); setGarland(l.garland); setSlots(l.slots); };
+      if (!uid) {
+        // Sin sesión: si la copia local es de una cuenta, no se muestra a otra persona en este dispositivo.
+        if (owner) apply(DEF_STATE);
+        return;
+      }
       const my = await getMyShelf();
       if (!alive) return;
       setMyShelf(my);
-      if (my?.layout && !hadLocal) {
-        const l = fromPartial(my.layout);
-        setItems(l.items); setWall(l.wall); setFloor(l.floor); setGarland(l.garland); setSlots(l.slots);
-      }
+      // La copia local pertenece a otra cuenta: se descarta y se usa la de esta cuenta.
+      if (owner && owner !== uid) apply(my?.layout ? fromPartial(my.layout) : DEF_STATE);
+      else if (my?.layout && !hadLocal) apply(fromPartial(my.layout));
+      try { localStorage.setItem(OWNER_KEY, uid); } catch {}
       setReady(true);
     })();
     return () => { alive = false; };
