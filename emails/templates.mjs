@@ -38,9 +38,9 @@ export function reaction(S, d) {
   const rows = [
     pic(S, "top-red.jpg", "Lazo", S),
     pic(S, `h-${d.icon}.png`, d.label),
-    pic(S, bodyImg(S, "reaction", { pos: d.pos, giftTitle: d.giftTitle, who: d.who, verb: d.verb, target: d.target, msg: d.msg || "" }), alt),
+    pic(S, bodyImg(S, "reaction", { ...(d.single ? { single: 1 } : {}), pos: d.pos, giftTitle: d.giftTitle, who: d.who, verb: d.verb, target: d.target, msg: d.msg || "" }), alt),
     d.mediaUrl ? pic(S, d.isVideo ? "btn-video.png" : "btn-photo.png", d.isVideo ? "Ver su video" : "Ver su foto", d.mediaUrl) : "",
-    pic(S, "btn-calendar.png", "Ver mi calendario", d.link),
+    d.single ? pic(S, "btn-regalo.png", "Ver mi regalo", d.link) : pic(S, "btn-calendar.png", "Ver mi calendario", d.link),
     d.upsell ? pic(S, bodyImg(S, "upsell", { who: d.who, pct: d.upsell.pct, price: d.upsell.price, now: d.upsell.now, ends: d.upsell.ends, free: d.upsell.free }), `${d.who} abrió tu regalo. ¿Quién más merece uno?${d.upsell.pct ? ` ${d.upsell.pct} % de descuento en tu próximo calendario.` : ""}`) : "",
     d.upsell ? pic(S, "btn-another.png", "Crear otro calendario", d.upsell.link) : "",
     foot(`Recibes este aviso porque activaste las notificaciones al crear el calendario “${esc(d.calTitle)}”.`),
@@ -53,8 +53,8 @@ export function receipt(S, d) {
   const rows = [
     pic(S, "top-peach.jpg", "Lazo", S, "peach"),
     pic(S, "h-receipt.png", "Gracias por tu compra", "", "peach"),
-    pic(S, bodyImg(S, "receipt", { num: d.num, lines: d.lines, notes: d.notes }), `Comprobante ${d.num}. ${d.lines.map((x) => `${x.l}: ${x.r}`).join(". ")}`, "", "peach"),
-    pic(S, "btn-create.png", "Crear mi calendario", d.link, "peach"),
+    pic(S, bodyImg(S, "receipt", { num: d.num, lines: d.lines, notes: d.notes, ...(d.single ? { single: 1 } : {}) }), `Comprobante ${d.num}. ${d.lines.map((x) => `${x.l}: ${x.r}`).join(". ")}`, "", "peach"),
+    d.single ? pic(S, "btn-share-regalo-peach.png", "Compartir mi regalo", d.link, "peach") : pic(S, "btn-create.png", "Crear mi calendario", d.link, "peach"),
     foot(`¿Alguna duda? Escríbenos a <a href="mailto:${d.support}" style="color:${C.red};font-weight:700;text-decoration:none">${d.support}</a><br>Este es un comprobante de tu compra en Lazo, no una factura electrónica.`),
   ];
   return wrap(S, { title: "Lazo", pre: "Gracias por tu compra en Lazo", rows });
@@ -64,12 +64,12 @@ export function receipt(S, d) {
 export function reminder(S, d) {
   const rows = [
     pic(S, "top-green.jpg", "Lazo", S, "green"),
-    pic(S, "h-reminder.png", "Tu calendario está esperando a alguien", "", "green"),
-    pic(S, bodyImg(S, "reminder", { calTitle: d.calTitle, who: d.who }), `Armaste “${d.calTitle}”, pero todavía nadie lo ha abierto. Solo falta mandarle el link a ${d.who}.`, "", "green"),
-    pic(S, "btn-share.png", "Compartir mi calendario", d.link, "green"),
+    d.single ? pic(S, "h-reminder-regalo.png", "Tu regalo está esperando a alguien", "", "green") : pic(S, "h-reminder.png", "Tu calendario está esperando a alguien", "", "green"),
+    pic(S, bodyImg(S, "reminder", { ...(d.single ? { single: 1 } : {}), calTitle: d.calTitle, who: d.who }), `Armaste “${d.calTitle}”, pero todavía nadie lo ha abierto. Solo falta mandarle el link a ${d.who}.`, "", "green"),
+    d.single ? pic(S, "btn-share-regalo.png", "Compartir mi regalo", d.link, "green") : pic(S, "btn-share.png", "Compartir mi calendario", d.link, "green"),
     foot(`Recibes este aviso porque activaste las notificaciones al crear el calendario “${esc(d.calTitle)}” en tulazo.me.`),
   ];
-  return wrap(S, { title: "Tu calendario de Lazo está esperando", pre: `Solo falta mandarle el link a ${d.who}`, rows });
+  return wrap(S, { title: `Tu ${d.single ? "regalo" : "calendario"} de Lazo está esperando`, pre: `Solo falta mandarle el link a ${d.who}`, rows });
 }
 
 // ---------- 4) Regalo vacío (verde) ----------

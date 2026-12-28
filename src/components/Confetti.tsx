@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTheme } from "./Theme";
 import styles from "./Confetti.module.css";
-
-const COLORS = ["#cf3520", "#ffd36b", "#fff1e3", "#14a352", "#ff8a5c", "#f7c3a2"];
 
 type Piece = { left: number; delay: number; dur: number; w: number; h: number; sway: number; spin: number; color: string };
 
 /** Lluvia de confeti sobre toda la pantalla; se monta, suena una vez y se quita sola. */
 export default function Confetti({ count = 70, delay = 0 }: { count?: number; delay?: number }) {
+  const { confetti } = useTheme();
   const [pieces] = useState<Piece[]>(() =>
     Array.from({ length: count }, () => ({
       left: Math.random() * 100,
@@ -19,7 +19,7 @@ export default function Confetti({ count = 70, delay = 0 }: { count?: number; de
       h: 9 + Math.random() * 10,
       sway: (Math.random() - 0.5) * 160,
       spin: 360 + Math.random() * 720,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      color: confetti[Math.floor(Math.random() * confetti.length)],
     })),
   );
   const [done, setDone] = useState(false);

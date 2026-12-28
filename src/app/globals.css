@@ -1,14 +1,18 @@
-:root {
-  --cream: #fff1e3;
-  --peach: #ffe3cf;
-  --peach-2: #f7c3a2;
-  --red: #cf3520;
-  --gold: #ffd98a;
-  --cocoa: #231612;
-  --muted: rgba(255, 241, 227, 0.82);
+/* Los colores salen del estilo activo (themes.css). */
+:root,
+[data-theme] {
+  --cream: rgb(var(--cream-c));
+  --peach: rgb(var(--peach-c));
+  --peach-2: rgb(var(--peach-2-c));
+  --red: rgb(var(--red-c));
+  --gold: rgb(var(--gold-c));
+  --cocoa: rgb(var(--cocoa-c));
+  --muted: rgba(var(--cream-c),0.82);
   --glass: rgba(255, 255, 255, 0.1);
   --glass-line: rgba(255, 255, 255, 0.16);
-  --display: "Mountains of Christmas", cursive;
+  /* El logo es siempre igual: no cambia con el estilo activo. */
+  --logo: "Mountains of Christmas", cursive;
+  --logo-color: #fff1e3;
   --body: "Baloo 2", system-ui, sans-serif;
 }
 
@@ -20,7 +24,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: #231612;
+  background: rgb(var(--cocoa-c));
   color: var(--cream);
   font-family: var(--body);
   -webkit-text-size-adjust: 100%;
@@ -74,20 +78,27 @@ html {
   min-height: 100%;
 }
 html:has([data-bg="calendar"]) {
-  background: radial-gradient(90% 34% at 50% 0%, rgba(214, 70, 40, 0.42), transparent 72%),
-    radial-gradient(70% 26% at 100% 58%, rgba(18, 144, 74, 0.26), transparent 70%), #231612;
+  background: radial-gradient(90% 34% at 50% 0%, rgba(var(--glow-c),0.42), transparent 72%),
+    radial-gradient(70% 26% at 100% 58%, rgba(var(--glow-2-c),0.26), transparent 70%), rgb(var(--cocoa-c));
 }
 html:has([data-bg="dark"]) {
-  background: radial-gradient(90% 30% at 50% 0%, rgba(214, 70, 40, 0.4), transparent 72%), #231612;
+  background: radial-gradient(90% 30% at 50% 0%, rgba(var(--glow-c),0.4), transparent 72%), rgb(var(--cocoa-c));
 }
 html:has([data-bg="green"]) {
   /* Verde en todo el documento y, justo debajo del final (rebote al hacer scroll abajo), el color del pie de página. */
-  background: linear-gradient(#07331f, #07331f) top / 100% calc(100% - 1px) no-repeat, #231612;
+  background: linear-gradient(rgb(var(--open-3-c)), rgb(var(--open-3-c))) top / 100% calc(100% - 1px) no-repeat, rgb(var(--cocoa-c));
 }
 body:has([data-bg="green"]) {
   /* Safari tiñe lo que queda bajo la barra inferior con el fondo del body: verde mientras haya página (todo el cuerpo) y,
      más allá del final (debajo del pie de página), el color del pie. */
-  background: linear-gradient(#07331f, #07331f) top / 100% 100% no-repeat, #231612;
+  background: linear-gradient(rgb(var(--open-3-c)), rgb(var(--open-3-c))) top / 100% 100% no-repeat, rgb(var(--cocoa-c));
 }
 /* Se quitó la banda fija de arriba (body::before, color sólido #231612 con fundido): al bajar se veía como una raya
    oscura sobre los fondos rojos, justo bajo la barra de estado. */
+/* Regalo único cerrado: el color del papel de envoltura bajo las barras del navegador, y el del pie más allá del final. */
+html:has([data-bg="wrap"]) {
+  background: linear-gradient(rgb(var(--c-b52a17)), rgb(var(--c-b52a17))) top / 100% calc(100% - 1px) no-repeat, rgb(var(--cocoa-c));
+}
+body:has([data-bg="wrap"]) {
+  background: linear-gradient(rgb(var(--c-b52a17)), rgb(var(--c-b52a17))) top / 100% 100% no-repeat, rgb(var(--cocoa-c));
+}

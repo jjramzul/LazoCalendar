@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SlideToAct from "./SlideToAct";
+import EditSheet from "./EditSheet";
+import Envoltura from "./Envoltura";
 import GiftBox from "./GiftBox";
 import {
   addQuizResult, addReaction, dayLabel, textScaleVars, demoCalendar, demoGift, demoLoad, demoMarkOpened, demoOpenedGift, getCalendar, getGift, openGift,
@@ -94,6 +96,32 @@ function Top({ base, day, total }: { base: string; day: number; total?: number }
   );
 }
 
+/** Encabezado del regalo único: no hay calendario al que volver ni número de día. */
+function SoloTop({ cal }: { cal: Calendar }) {
+  return (
+    <div className={styles.top}>
+      <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
+      <span className={`${styles.pill} ${styles.soloPill}`}><span>De {cal.from_name} para {cal.to_name?.trim() || "ti"}</span></span>
+    </div>
+  );
+}
+
+function SoloFooter({ code, demo }: { code: string; demo: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const close = useCallback(() => setEditing(false), []);
+  const pencil = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>;
+  return (
+    <div className={styles.soloFoot}>
+      <span style={{ width: 44 }} />
+      <Link href="/crear" className={styles.soloCta}>Crea tu propio regalo</Link>
+      {demo
+        ? <Link href={`/c/${code}/editar`} className={styles.round} aria-label="Volver a editar este regalo">{pencil}</Link>
+        : <button type="button" className={styles.round} onClick={() => setEditing(true)} aria-label="Editar este regalo">{pencil}</button>}
+      {editing && <EditSheet code={code} onClose={close} />}
+    </div>
+  );
+}
+
 function Notice({ base, title, text }: { base: string; title: string; text: string }) {
   return (
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
@@ -161,7 +189,10 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   if (state === "error" || !cal || !gift)
     return <Notice base={base} title="Algo falló" text="No pude cargar el regalo. Revisa tu conexión e inténtalo otra vez." />;
 
+  const single = cal.type === "unico";
+
   if (gift.status === "locked") {
+    if (single) return <Envoltura code={code} cal={cal} unlockAt={gift.unlock_at} locked opening={false} demo={demo} onOpen={async () => false} onZero={load} />;
     return (
       <main className={`${styles.page} ${styles.dark}`} data-bg="dark">
         <Top base={base} day={day} total={cal.gift_count} />
@@ -179,6 +210,49 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
   }
 
   if (gift.status === "closed") {
+    const open = async () => {
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      setOpening(true);
+      const t0 = Date.now();
+      let apply: (() => void) | null = null;
+      try {
+        if (demo) {
+          const ag = admin?.gifts.find((x) => x.position === day);
+          if (!admin || !ag) throw new Error("no");
+          const a = admin;
+          apply = () => {
+            demoMarkOpened(code, day);
+            setGift(demoOpenedGift(ag));
+            setCal(demoCalendar(a, code));
+          };
+        } else {
+          const g = await openGift(code, day);
+          if (!g || g.status !== "opened") throw new Error("no");
+          apply = () => {
+            setGift(g);
+            // refresca el calendario por detrás (contador y abiertos)
+            void getCalendar(code).then((c) => c && setCal(c));
+          };
+        }
+      } catch {
+        setOpening(false);
+        return false;
+      }
+      // sacudida y tapa que sube (0–1100 ms) → destello → se muestra el regalo
+      await wait(Math.max(1100 - (Date.now() - t0), 0));
+      setFlash("in");
+      await wait(380);
+      apply?.();
+      setOpening(false);
+      setFlash("out");
+      setTimeout(() => setFlash("off"), 800);
+    };
+    if (single)
+      return (
+        <Envoltura code={code} cal={cal} unlockAt={gift.unlock_at} locked={false} opening={opening} demo={demo} onOpen={open} onZero={load}>
+          {flash === "in" && <div className={`${styles.flash} ${styles.flashIn}`} aria-hidden="true" />}
+        </Envoltura>
+      );
     return (
       <main className={`${styles.page} ${styles.green}`} data-bg="green">
         <Top base={base} day={day} total={cal.gift_count} />
@@ -196,43 +270,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
               if (!el) return;
               el.style.setProperty("--p", String(p));
             }}
-            onComplete={async () => {
-              const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-              setOpening(true);
-              const t0 = Date.now();
-              let apply: (() => void) | null = null;
-              try {
-                if (demo) {
-                  const ag = admin?.gifts.find((x) => x.position === day);
-                  if (!admin || !ag) throw new Error("no");
-                  const a = admin;
-                  apply = () => {
-                    demoMarkOpened(code, day);
-                    setGift(demoOpenedGift(ag));
-                    setCal(demoCalendar(a, code));
-                  };
-                } else {
-                  const g = await openGift(code, day);
-                  if (!g || g.status !== "opened") throw new Error("no");
-                  apply = () => {
-                    setGift(g);
-                    // refresca el calendario por detrás (contador y abiertos)
-                    void getCalendar(code).then((c) => c && setCal(c));
-                  };
-                }
-              } catch {
-                setOpening(false);
-                return false;
-              }
-              // sacudida y tapa que sube (0–1100 ms) → destello → se muestra el regalo
-              await wait(Math.max(1100 - (Date.now() - t0), 0));
-              setFlash("in");
-              await wait(380);
-              apply?.();
-              setOpening(false);
-              setFlash("out");
-              setTimeout(() => setFlash("off"), 800);
-            }}
+            onComplete={open}
           />
         </div>
         {flash === "in" && <div className={`${styles.flash} ${styles.flashIn}`} aria-hidden="true" />}
@@ -290,7 +328,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
     <main className={`${styles.page} ${styles.dark}`} data-bg="dark" style={textScaleVars(cal.text_size)}>
       {flash === "out" && <div className={`${styles.flash} ${styles.flashOut}`} aria-hidden="true" />}
       {day === cal.gift_count && gift.kind !== "reclamar" && <Confetti count={130} delay={0.6} />}
-      <Top base={base} day={day} total={cal.gift_count} />
+      {single ? <SoloTop cal={cal} /> : <Top base={base} day={day} total={cal.gift_count} />}
       {gift.kind === "reclamar" ? (
         <div className={styles.coupon}>
           <Confetti delay={1} />
@@ -308,8 +346,8 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
           <div className={styles.cut}><div className={styles.stamp} aria-hidden="true">¡Es tuyo!</div></div>
           <div className={styles.cpBottom}>
             <div>
-              <div className={styles.cpSmall}>Cupón Nº</div>
-              <div className={styles.cpNum}>{String(day).padStart(2, "0")}</div>
+              <div className={styles.cpSmall}>{single ? "Cupón" : "Cupón Nº"}</div>
+              <div className={styles.cpNum}>{single ? "Único" : String(day).padStart(2, "0")}</div>
             </div>
             <div className={styles.cpBars} aria-hidden="true" />
             <div className={styles.cpDate}>{dateStr}</div>
@@ -480,6 +518,7 @@ export default function GiftView({ code, day, demo = false }: { code: string; da
       )}
 
       {!demo && <AddToCollection item={{ kind: "day", ref: code, position: day, title: cal.title, from_name: cal.from_name }} />}
+      {single && <SoloFooter code={code} demo={demo} />}
     </main>
   );
 }

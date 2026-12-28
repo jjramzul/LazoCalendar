@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { calendarTypeKnown } from "./themeStore";
 
 export type Kind = "texto" | "foto" | "audio" | "spotify" | "video" | "quiz" | "reto" | "reclamar" | "mapa";
 export type DayStatus = "locked" | "available" | "opened";
@@ -64,6 +65,7 @@ export const cleanCode = (c: string) => c.replace(/\s/g, "").toUpperCase();
 
 export async function getCalendar(code: string): Promise<Calendar | null> {
   const { data, error } = await supabase.rpc("get_calendar", { p_code: cleanCode(code) });
+  calendarTypeKnown(cleanCode(code), (data as Calendar | null)?.type ?? null);
   if (error) throw error;
   return data as Calendar | null;
 }
@@ -167,6 +169,7 @@ export async function adminGet(code: string, password: string): Promise<{ data?:
     const { data, error } = await supabase.rpc("get_admin", { p_code: cleanCode(code), p_password: password });
     if (error) return { error: "network" };
     if (data?.error) return { error: data.error as AdminError };
+    calendarTypeKnown(cleanCode(code), (data as Admin).type);
     return { data: data as Admin };
   } catch {
     return { error: "network" };
@@ -330,14 +333,14 @@ export function safeLinkClient(u: string): string | null {
 }
 
 export type NewCalendar = {
-  type: "adviento" | "cumpleanos" | "personalizado";
+  type: "adviento" | "cumpleanos" | "personalizado" | "unico";
   title: string; from_name: string; to_name: string; start_date: string;
   timezone: string; gift_count: number; notify: boolean; marketing: boolean; password: string; text_size?: number;
 };
 
 export type MyCalendar = { gift_code: string; title: string; type: string; start_date: string; gift_count: number; paid?: boolean };
 
-export type MyInfo = { max: number; marketing?: boolean; slots_left?: number; drafts?: number; drafts_max?: number; calendars: MyCalendar[] };
+export type MyInfo = { max: number; marketing?: boolean; slots_left?: number; free_available?: boolean; drafts?: number; drafts_max?: number; calendars: MyCalendar[] };
 
 export async function setMarketing(value: boolean): Promise<boolean> {
   try {
@@ -410,7 +413,7 @@ export function parseWords(raw: string): { words: string[]; dropped: string[] } 
   return { words: words.slice(0, 12), dropped: dropped.concat(words.slice(12)) };
 }
 
-export type Quote = { price: number; percent: number; final: number; coupon?: string | null; currency?: string; promo_percent?: number };
+export type Quote = { price: number; percent: number; final: number; coupon?: string | null; currency?: string; promo_percent?: number; type?: string | null };
 
 // Promoción global vigente (la configura app_config en la base de datos). Es pública: la usa el pop-up y el checkout.
 export type Promo = { active: boolean; percent?: number; ends_at?: string | null; price?: number; final?: number; name?: string };
@@ -433,9 +436,9 @@ const BUY_ERRORS: Record<string, string> = {
   already_paid: "Ese calendario ya está desbloqueado.",
 };
 
-export async function quoteCalendar(coupon: string): Promise<{ quote?: Quote; error?: string }> {
+export async function quoteCalendar(coupon: string, code?: string): Promise<{ quote?: Quote; error?: string }> {
   try {
-    const { data, error } = await supabase.rpc("quote_calendar", { p_coupon: coupon.trim() || null });
+    const { data, error } = await supabase.rpc("quote_calendar", { p_coupon: coupon.trim() || null, ...(code ? { p_code: cleanCode(code) } : {}) });
     if (error || !data) return { error: "No pude conectarme. Revisa tu conexión." };
     if (data.error) return { error: BUY_ERRORS[data.error as string] ?? "No se pudo calcular el precio." };
     return { quote: data as Quote };
@@ -554,6 +557,11 @@ function demoOpened(code: string): number[] {
   } catch {
     return [];
   }
+}
+
+/** Vuelve a cerrar los regalos de la vista previa, para verlos desde la envoltura. */
+export function demoReset(code: string) {
+  try { sessionStorage.removeItem(demoKey(code)); } catch { /* nada */ }
 }
 
 export function demoMarkOpened(code: string, position: number) {

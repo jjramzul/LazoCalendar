@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getPromo, type Promo } from "@/lib/api";
+import { CREAR_CALENDARIO } from "@/lib/intent";
 import styles from "./TopBanners.module.css";
 
 const SLIDE_MS = 8000;
@@ -50,7 +51,7 @@ export default function TopBanners() {
     { key: "wrapped", href: "/wrapped", text: <><b>Nuevo:</b> el Wrapped 2026 con esa persona especial</>, cta: "Crear" },
   ];
   if (promo?.active && (promo.percent ?? 0) > 0) {
-    slides.push({ key: "promo", href: "/crear", text: <><b>{promo.percent}% off</b> en tu segundo calendario</>, cta: "Ver" });
+    slides.push({ key: "promo", href: CREAR_CALENDARIO, text: <><b>{promo.percent}% off</b> en tu segundo calendario</>, cta: "Ver" });
   }
 
   useEffect(() => {

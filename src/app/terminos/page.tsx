@@ -15,18 +15,18 @@ export default function Page() {
       <p>Lazo (tulazo.me) lo ofrece {SELLER.name}, persona natural no responsable del impuesto sobre las ventas (IVA). Ubicación: {SELLER.address}. Teléfono: {SELLER.phone}. Correo: <a href={`mailto:${SELLER.email}`}>{SELLER.email}</a>.</p>
 
       <h2>El servicio</h2>
-      <p>Lazo permite crear calendarios de regalos digitales (adviento, cumpleaños o fechas especiales) y compartirlos con otra persona, que los abre día a día con un código o un enlace, sin necesidad de cuenta. También permite crear un Wrapped: una historia con el año de dos personas, que se comparte con un enlace privado.</p>
+      <p>Lazo permite crear calendarios de regalos digitales (adviento, cumpleaños o fechas especiales) y compartirlos con otra persona, que los abre día a día con un código o un enlace, sin necesidad de cuenta. También permite crear un regalo único, que se abre una sola vez. También permite crear un Wrapped: una historia con el año de dos personas, que se comparte con un enlace privado.</p>
 
       <h2>Tu cuenta</h2>
       <ul>
         <li>Debes ser mayor de 18 años y dar un correo válido.</li>
         <li>Eres responsable de tu contraseña y de la contraseña de edición de tus calendarios. Si la pierdes no podemos recuperarla.</li>
-        <li>Cada cuenta incluye 1 calendario gratis.</li>
+        <li>Cada cuenta incluye una creación gratis: un calendario, un regalo único o un Wrapped, el que elijas. El calendario y el regalo único la usan al crearlos; el Wrapped, al desbloquearlo. Las siguientes se pagan para poder compartirlas.</li>
       </ul>
 
       <h2>Calendarios adicionales y pagos</h2>
       <ul>
-        <li><b>Qué compras:</b> un cupo para crear un calendario adicional en tu cuenta. Es un pago único por calendario, sin suscripción ni renovación automática. El cupo es personal y no se transfiere. El calendario creado con él no caduca.</li>
+        <li><b>Qué compras:</b> un cupo para crear un calendario adicional en tu cuenta. Es un pago único por calendario, sin suscripción ni renovación automática. El cupo es personal y no se transfiere. El calendario creado con él no caduca. El regalo único funciona igual y tiene su propio precio.</li>
         <li><b>Precio:</b> el precio está en dólares (US$) y lo ves antes de pagar. Como no somos responsables de IVA, no se cobra IVA adicional.</li>
         <li><b>Cómo se cobra:</b> el pago se procesa con tarjeta (Visa, Mastercard o American Express) a través de Wompi, y se cobra en pesos colombianos (COP). Convertimos el precio con la TRM del día más un pequeño margen cambiario (hoy 2 %). El valor exacto en pesos y la tasa aplicada se muestran antes de confirmar. Tu banco puede mostrar el cargo en tu moneda y aplicar sus propias comisiones.</li>
         <li><b>Entrega:</b> cuando el pago se aprueba, el cupo aparece de inmediato en tu cuenta y recibes un comprobante por correo. Ese comprobante no es una factura electrónica.</li>

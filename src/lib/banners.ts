@@ -62,9 +62,10 @@ export function pickBanner(calendars: MyCalendar[], now = new Date()): BannerDat
       intent: { occ: { type: "personalizado", label: cap(near.label), date: iso(near.date) } },
     };
   }
-  if (calendars.length > 0) {
+  const copiable = calendars.filter((c) => c.type !== "unico"); // el regalo único no se duplica
+  if (copiable.length > 0) {
     const today = iso(now);
-    const last = calendars[calendars.length - 1];
+    const last = copiable[copiable.length - 1];
     const [y, m, d] = last.start_date.split("-").map(Number);
     const end = iso(new Date(y, m - 1, d + last.gift_count - 1));
     const ended = end < today;

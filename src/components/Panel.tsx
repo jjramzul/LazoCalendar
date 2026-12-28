@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminChangePassword, adminGet, adminRename, adminSetNotify, adminSetTextSize, clearPw, dayLabel, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
+  adminChangePassword, adminGet, adminRename, adminSetNotify, adminSetTextSize, clearPw, dayLabel, demoReset, ERROR_TEXT, getSavedPw, KIND_LABEL, savePw, timeAgo,
   type Admin, type AdminGift,
 } from "@/lib/api";
 import { storageUrl } from "@/lib/supabase";
@@ -16,6 +16,7 @@ import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
 import CreatorOpinion, { type OpinionTrigger } from "./CreatorOpinion";
 import styles from "./Panel.module.css";
+import { useThemeImage } from "./Theme";
 
 export const isFilled = (g: AdminGift) => {
   if (g.kind === "foto" || g.kind === "audio") return (g.content.media?.length ?? 0) > 0;
@@ -57,6 +58,7 @@ function PwField({ value, onChange, placeholder }: { value: string; onChange: (v
 }
 
 export default function Panel({ code }: { code: string }) {
+  const art = useThemeImage();
   const router = useRouter();
   const [a, setA] = useState<Admin | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
@@ -120,6 +122,8 @@ export default function Panel({ code }: { code: string }) {
   const first = a.gifts[0]?.unlock_at ?? a.server_now;
   const last = a.gifts[a.gifts.length - 1]?.unlock_at ?? a.server_now;
   const typeLabel = a.type === "adviento" ? "Adviento" : a.type === "cumpleanos" ? "Cumpleaños" : "Personalizado";
+  const single = a.type === "unico";
+  const openNow = new Date(first).getTime() <= now;
   const unpaid = a.paid === false;
   const nResp = a.gifts.reduce((n, g) => n + g.reactions.length + (g.quiz_results?.length ?? 0), 0);
   const rows = all ? a.gifts : a.gifts.slice(0, 5);
@@ -189,9 +193,26 @@ export default function Panel({ code }: { code: string }) {
     return ["Programado", styles.chipProg];
   };
 
+  const share = unpaid ? (
+      <section id="compartir" className={styles.share} style={{ scrollMarginTop: 16 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className={styles.shareImg} src={art("star")} alt="" />
+        <div className={styles.eyebrow}>{a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"}</div>
+        <div className={styles.small} style={{ fontSize: 15, lineHeight: 1.45, margin: "4px 0 14px" }}>
+          Termina de armarlo con calma. Cuando esté listo, desbloquéalo con un pago único y te damos el link para compartirlo. Mientras tanto, solo tú lo ves.
+        </div>
+        <Link href={`/comprar?c=${a.gift_code}`} className={styles.copy} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>
+          Desbloquear para compartir
+        </Link>
+      </section>
+      ) : (
+        <ShareBox id="compartir" link={link} code={a.gift_code} eyebrow={a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"} title={a.title || (single ? "Tu regalo" : "Tu calendario")} text={single ? "Te preparé una sorpresa. Ábrela aquí:" : "Te preparé un calendario de regalos. Ábrelo aquí:"} onShared={() => setShared(true)} />
+      );
+
   return (
     <main className={styles.page} data-bg="calendar">
-      {unpaid && lockPop && <LockedPopup code={a.gift_code} onClose={() => setLockPop(false)} />}
+      {unpaid && lockPop && <LockedPopup single={single} code={a.gift_code} onClose={() => setLockPop(false)} />}
       <div className={styles.top}>
         <Link href="/" className={styles.logo} aria-label="Lazo, ir al inicio">Lazo</Link>
         <span className={styles.pub}>
@@ -203,7 +224,7 @@ export default function Panel({ code }: { code: string }) {
           {unpaid ? "Sin compartir" : "Publicado"}
         </span>
       </div>
-      <StepsBar at={stepAt} back="/perfil" go={{ 1: () => goStep(1), 2: () => goStep(2) }} />
+      <StepsBar single={single} at={stepAt} back="/perfil" go={{ 1: () => goStep(1), 2: () => goStep(2) }} />
       <CreatorOpinion code={a.gift_code} password={a.is_owner ? null : getSavedPw(code)} trigger={opinion} />
 
       {editTitle ? (
@@ -213,8 +234,8 @@ export default function Panel({ code }: { code: string }) {
             value={draft}
             maxLength={60}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Título del calendario"
-            aria-label="Título del calendario"
+            placeholder={single ? "Título del regalo" : "Título del calendario"}
+            aria-label={single ? "Título del regalo" : "Título del calendario"}
             autoFocus
           />
           <div className={styles.titleBtns}>
@@ -225,17 +246,17 @@ export default function Panel({ code }: { code: string }) {
         </form>
       ) : (
         <>
-          <h1 className={styles.h1}>{a.title || "Tu calendario"}</h1>
+          <h1 className={styles.h1}>{a.title || (single ? "Tu regalo" : "Tu calendario")}</h1>
           <button type="button" className={styles.renameBtn} onClick={() => { setDraft(a.title); setEditTitle(true); }}>Editar título</button>
         </>
       )}
-      <p className={styles.sub}>{typeLabel} · {dayLabel(first, a.timezone)} al {dayLabel(last, a.timezone)} · {tzName}</p>
+      <p className={styles.sub}>{single ? (openNow ? "Se puede abrir apenas reciba el link" : `Se abre el ${dayLabel(first, a.timezone)} · ${tzName}`) : `${typeLabel} · ${dayLabel(first, a.timezone)} al ${dayLabel(last, a.timezone)} · ${tzName}`}</p>
 
       <div className={styles.tiles}>
-        <Link href={`/c/${code}/demo`} className={styles.tile}>
+        <Link href={`/c/${code}/demo`} className={styles.tile} onClick={single ? () => demoReset(code) : undefined}>
           <span className={styles.tileIcon}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
           <b>Ver demo</b>
-          <small>Cómo quedaron tus regalos. No se guarda nada.</small>
+          <small>{single ? "Cómo quedó tu regalo, desde la envoltura." : "Cómo quedaron tus regalos. No se guarda nada."}</small>
         </Link>
         <Link href={`/c/${code}/respuestas`} className={styles.tile} onClick={(e) => { if (unpaid) { e.preventDefault(); setLockPop(true); } }}>
           <span className={styles.tileIcon}>
@@ -253,7 +274,7 @@ export default function Panel({ code }: { code: string }) {
         </section>
       )}
 
-      <section className={styles.glassPlain}>
+      {!single && <section className={styles.glassPlain}>
         <div className={styles.progHead}>
           <span className={styles.progTitle}>{ready} de {a.gift_count} regalos listos</span>
           <span className={styles.pct}>{pct}%</span>
@@ -262,20 +283,20 @@ export default function Panel({ code }: { code: string }) {
         <p className={styles.progNote}>
           {missing.length === 0 ? "Todo listo. ¡Que lo disfrute!" : `Faltan por llenar: día${missing.length > 1 ? "s" : ""} ${missing.length > 8 ? missing.slice(0, 8).join(", ") + "…" : missing.join(", ")}.`}
         </p>
-      </section>
+      </section>}
 
       <div className={styles.listHead}>
-        <h2 className={styles.h2} style={{ margin: 0 }}>Regalos</h2>
-        <button type="button" className={styles.linkBtn} onClick={() => setAll((v) => !v)}>
+        <h2 className={styles.h2} style={{ margin: 0 }}>{single ? "El regalo" : "Regalos"}</h2>
+        {!single && <button type="button" className={styles.linkBtn} onClick={() => setAll((v) => !v)}>
           {all ? "Ver menos" : `Ver los ${a.gift_count}`}
-        </button>
+        </button>}
       </div>
       <div className={styles.list}>
         {rows.map((g) => {
           const [label, cls] = chip(g);
           return (
             <Link key={g.position} href={`/c/${code}/editar/${g.position}`} className={styles.row}>
-              <div className={styles.n}>{g.position}</div>
+              {!single && <div className={styles.n}>{g.position}</div>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className={styles.rowT}>{g.title || "Sin contenido"}</div>
                 <div className={styles.rowS}>{isFilled(g) || g.title ? KIND_LABEL[g.kind] : "Elige un tipo de regalo"}</div>
@@ -285,6 +306,9 @@ export default function Panel({ code }: { code: string }) {
           );
         })}
       </div>
+
+      {/* El regalo único es corto: compartir va justo después del regalo, sin bajar por los ajustes. */}
+      {single && share}
 
       <section className={styles.glass}>
         <div className={styles.pwRow}>
@@ -296,7 +320,7 @@ export default function Panel({ code }: { code: string }) {
             {pwOpen ? "Cerrar" : "Cambiar"}
           </button>
         </div>
-        <p className={styles.note}>{a.is_owner ? "Eres el dueño de este calendario: si la olvidas, puedes cambiarla aquí sin la actual." : "Es solo tuya. Sin cuenta, es la única forma de editar. Guárdala."}</p>
+        <p className={styles.note}>{a.is_owner ? "Eres el dueño: si la olvidas, puedes cambiarla aquí sin la actual." : "Es solo tuya. Sin cuenta, es la única forma de editar. Guárdala."}</p>
         {pwOpen && (
           <form className={styles.pwForm} onSubmit={changePw}>
             {!a.is_owner && <PwField value={oldPw} onChange={setOldPw} placeholder="Contraseña actual" />}
@@ -319,17 +343,19 @@ export default function Panel({ code }: { code: string }) {
 
       <h2 className={styles.h2}>Actividad</h2>
       <div className={styles.acts}>
-        {a.activity.length === 0 && <p className={styles.sub}>Aún no hay actividad. Aquí verás cuándo abre cada regalo y qué te escribe.</p>}
+        {a.activity.length === 0 && <p className={styles.sub}>Aún no hay actividad. Aquí verás cuándo abre {single ? "tu" : "cada"} regalo y qué te escribe.</p>}
         {a.activity.slice(0, 6).map((x, i) => (
           <div key={i} className={styles.act}>
-            <div className={styles.actIcon} style={{ background: x.type === "reaction" ? "#CF3520" : "#14A352" }}>
+            <div className={styles.actIcon} style={{ background: x.type === "reaction" ? "var(--red)" : "rgb(var(--second-c))" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={x.type === "reaction" ? x.icon === "reply" ? "M5 21V4M5 4h11l-2 4 2 4H5" : x.icon === "msg" ? "M4 5h16v11H9l-5 4z" : REACT_ICON[x.icon] ?? REACT_ICON.heart : "M4 10h16v10H4zM3 7h18v3H3zM12 7v13"} />
               </svg>
             </div>
             <div style={{ minWidth: 0 }}>
               <div className={styles.actT}>
-                {x.type === "open" ? "Abrió" : x.icon === "reply" ? "Respondió al reto del" : "Reaccionó en"} {x.type === "reaction" && x.icon === "reply" ? "día" : "el día"} {x.position} · {timeAgo(x.at, now)}
+                {single
+                  ? x.type === "open" ? "Abrió tu regalo" : x.icon === "reply" ? "Respondió a tu reto" : "Reaccionó a tu regalo"
+                  : <>{x.type === "open" ? "Abrió" : x.icon === "reply" ? "Respondió al reto del" : "Reaccionó en"} {x.type === "reaction" && x.icon === "reply" ? "día" : "el día"} {x.position}</>} · {timeAgo(x.at, now)}
               </div>
               {x.type === "reaction" && (
                 <div className={styles.actS}>
@@ -356,25 +382,10 @@ export default function Panel({ code }: { code: string }) {
       </label>
       {ntMsg && <p role="status" className={styles.note}>{ntMsg}</p>}
 
-      {unpaid ? (
-      <section id="compartir" className={styles.share} style={{ scrollMarginTop: 16 }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.shareImg} src="/3d/star.png" alt="" />
-        <div className={styles.eyebrow}>{a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"}</div>
-        <div className={styles.small} style={{ fontSize: 15, lineHeight: 1.45, margin: "4px 0 14px" }}>
-          Termina de armarlo con calma. Cuando esté listo, desbloquéalo con un pago único y te damos el link para compartirlo. Mientras tanto, solo tú lo ves.
-        </div>
-        <Link href={`/comprar?c=${a.gift_code}`} className={styles.copy} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none" }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></svg>
-          Desbloquear para compartir
-        </Link>
-      </section>
-      ) : (
-        <ShareBox id="compartir" link={link} code={a.gift_code} eyebrow={a.to_name ? `Para ${a.to_name}` : "Para quien lo recibe"} title={a.title || "Tu calendario"} text="Te preparé un calendario de regalos. Ábrelo aquí:" onShared={() => setShared(true)} />
-      )}
+      {!single && share}
 
       <div className={styles.corners}>
-        <Link href={`/c/${code}`} className={styles.corner} aria-label="Volver al calendario">
+        <Link href={`/c/${code}`} className={styles.corner} aria-label={single ? "Ver el regalo" : "Volver al calendario"}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
         <button type="button" className={styles.ghost} onClick={() => { clearPw(code); router.push(`/c/${code}`); }}>Salir del modo creador</button>

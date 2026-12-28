@@ -157,7 +157,7 @@ function Checkout({ id }: { id: string }) {
 
   if (paid) return (
     <main className={crear.page} data-bg="dark">
-      <PaidPopup title="¡Pago confirmado!" text="Tu Wrapped ya es tuyo. Ahora puedes verlo completo y compartir el enlace con esa persona especial." cta="Ver mi Wrapped" href={`/wrapped/${id}`} />
+      <PaidPopup title={quote?.free_gift ? "¡Listo, es tuyo!" : "¡Pago confirmado!"} text="Tu Wrapped ya es tuyo. Ahora puedes verlo completo y compartir el enlace con esa persona especial." cta="Ver mi Wrapped" href={`/wrapped/${id}`} />
     </main>
   );
   if (!quote && !err) return <Loading text="Preparando tu pago…" />;
@@ -183,13 +183,13 @@ function Checkout({ id }: { id: string }) {
         {back}
         <h1 className={crear.h1}>Desbloquea tu Wrapped</h1>
       </div>
-      <p className={crear.lead}>Pago único, sin suscripción. Al pagar te damos el enlace privado para compartirlo.</p>
+      <p className={crear.lead}>{quote.free_gift ? "Tu cuenta trae un regalo gratis y puedes usarlo en este Wrapped. Te damos el enlace privado para compartirlo." : "Pago único, sin suscripción. Al pagar te damos el enlace privado para compartirlo."}</p>
 
       <section className={styles.sum} aria-label="Resumen">
         <div className={styles.row}><span>Wrapped 2026</span><b>{money(base_.price)}</b></div>
         {quote.percent > 0 && (
           <div className={`${styles.row} ${styles.disc}`}>
-            <span>{byCoupon ? `Cupón ${quote.coupon}` : "Precio por haber hecho tu calendario"} (−{quote.percent}%)</span>
+            <span>{quote.free_gift ? "Tu regalo gratis" : byCoupon ? `Cupón ${quote.coupon}` : "Precio por haber hecho tu calendario"} (−{quote.percent}%)</span>
             <b>−{money(quote.price - quote.final)}</b>
           </div>
         )}
@@ -253,7 +253,7 @@ function Checkout({ id }: { id: string }) {
         </>
       )}
 
-      <section className={styles.coupon}>
+      {!quote.free_gift && <section className={styles.coupon}>
         <button type="button" className={styles.couponToggle} aria-expanded={couponOpen || applied} onClick={() => setCouponOpen((o) => !o)} disabled={applied}>
           <span>{applied ? `Cupón ${quote.coupon} aplicado` : "¿Tienes un cupón?"}</span>
           {!applied && <span className={`${styles.chev} ${couponOpen ? styles.chevOpen : ""}`}><Icon n="down" size={20} sw={2.2} /></span>}
@@ -271,7 +271,7 @@ function Checkout({ id }: { id: string }) {
             <p role="alert" className={crear.err} style={{ margin: "8px 0 0", minHeight: 0, textAlign: "left" }}>{couponErr}</p>
           </form>
         )}
-      </section>
+      </section>}
 
       {challenge && (
         <section className={styles.challenge} aria-label="Verificación 3D Secure">
@@ -283,7 +283,7 @@ function Checkout({ id }: { id: string }) {
 
       <p role="alert" className={crear.err}>{err}</p>
       <button type="button" className={crear.primary} onClick={() => void pay()} disabled={locked}>
-        {locked ? (free ? "Desbloqueando…" : "Procesando pago…") : free ? "Obtener gratis" : `Pagar ${money(quote.final)}`}
+        {locked ? (free ? "Desbloqueando…" : "Procesando pago…") : free ? quote.free_gift ? "Usar mi regalo gratis" : "Obtener gratis" : `Pagar ${money(quote.final)}`}
       </button>
       {!free && (
         <div className={styles.safe}>

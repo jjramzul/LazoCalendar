@@ -16,7 +16,7 @@ import { CardShare } from "./ShareBox";
 import LockedPopup from "./LockedPopup";
 import MisWrapped from "./wrapped/MisWrapped";
 import { listMyWraps } from "@/lib/wrapped/api";
-import { setIntent } from "@/lib/intent";
+import { CREAR_CALENDARIO, goCrear, setIntent, startNewCalendar } from "@/lib/intent";
 import { resolveAvatar } from "@/lib/avatars";
 import Avatar from "./Avatar";
 import AvatarPicker from "./AvatarPicker";
@@ -24,7 +24,7 @@ import crear from "./Crear.module.css";
 import styles from "./Perfil.module.css";
 
 
-const TYPE_LABEL: Record<string, string> = { adviento: "Adviento", cumpleanos: "Cumpleaños", personalizado: "Personalizado" };
+const TYPE_LABEL: Record<string, string> = { adviento: "Adviento", cumpleanos: "Cumpleaños", personalizado: "Personalizado", unico: "Una sola sorpresa" };
 
 function niceDate(d: string): string {
   const [y, m, day] = d.split("-").map(Number);
@@ -109,7 +109,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
   return (
     <main className={crear.page} data-bg="dark">
       {sharedCode && <CreatorOpinion code={sharedCode} password={null} trigger="share" />}
-      {lockCode && <LockedPopup code={lockCode} onClose={() => setLockCode("")} />}
+      {lockCode && <LockedPopup single={list.find((c) => c.gift_code === lockCode)?.type === "unico"} code={lockCode} onClose={() => setLockCode("")} />}
       {pickAv && <AvatarPicker initial={av} saving={avBusy} error={avErr} onSave={(i, b) => void saveAvatar(i, b)} onClose={() => setPickAv(false)} />}
       <div className={crear.head}>
         <Link href="/" className={crear.round} aria-label="Volver al inicio">
@@ -148,6 +148,13 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
         <div><b>{wrapCount ?? "–"}</b><span>{wrapCount === 1 ? "wrapped" : "wrappeds"}</span></div>
       </div>
 
+      {info?.free_available && (
+        <Link href="/crear" className={styles.gift}>
+          <span><b>Tu primer regalo es gratis</b>Un calendario, un Wrapped o una sola sorpresa: tú eliges.</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </Link>
+      )}
+
       <EstanteriaBanner />
 
       <h2 className={styles.h2}>Mis calendarios</h2>
@@ -160,18 +167,18 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
             <div className={styles.calTitle}>{c.title}</div>
             <span className={styles.badge}>{c.paid === false ? "Sin compartir" : (TYPE_LABEL[c.type] ?? c.type)}</span>
           </div>
-          <div className={styles.calMeta}>{c.gift_count} {c.gift_count === 1 ? "regalo" : "regalos"} · empieza el {niceDate(c.start_date)}</div>
+          <div className={styles.calMeta}>{c.type === "unico" ? `Un único regalo · desde el ${niceDate(c.start_date)}` : <>{c.gift_count} {c.gift_count === 1 ? "regalo" : "regalos"} · empieza el {niceDate(c.start_date)}</>}</div>
           <div className={styles.calCode}>{c.gift_code.slice(0, 4)} {c.gift_code.slice(4)}</div>
           <div className={styles.mainRow}>
             {c.paid === false ? (
-              <button type="button" className={styles.open} onClick={() => setLockCode(c.gift_code)}>Abrir calendario</button>
+              <button type="button" className={styles.open} onClick={() => setLockCode(c.gift_code)}>{c.type === "unico" ? "Abrir regalo" : "Abrir calendario"}</button>
             ) : (
-              <Link href={`/c/${c.gift_code}`} className={styles.open}>Abrir calendario</Link>
+              <Link href={`/c/${c.gift_code}`} className={styles.open}>{c.type === "unico" ? "Abrir regalo" : "Abrir calendario"}</Link>
             )}
             <CardShare
               path={`/c/${c.gift_code}`}
               title={c.title}
-              text="Te preparé un calendario de regalos. Ábrelo aquí:"
+              text={c.type === "unico" ? "Te preparé una sorpresa. Ábrela aquí:" : "Te preparé un calendario de regalos. Ábrelo aquí:"}
               locked={c.paid === false ? { label: "Desbloquear para compartir", lock: true, onClick: () => setLockCode(c.gift_code) } : undefined}
               onShared={() => setSharedCode(c.gift_code)}
             />
@@ -185,10 +192,10 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>
               Respuestas
             </Link>
-            <button type="button" className={styles.tool} onClick={() => { setIntent({ dup: c.gift_code }); router.push("/crear"); }}>
+            {c.type !== "unico" && <button type="button" className={styles.tool} onClick={() => { setIntent({ dup: c.gift_code }); goCrear(router); }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15V4h11" /></svg>
               Duplicar
-            </button>
+            </button>}
           </div>
         </div>
       ))}
@@ -196,7 +203,7 @@ function Profile({ sess, info, reload }: { sess: Session; info: MyInfo | null | 
       {full ? (
         <p className={crear.hint} style={{ textAlign: "center", margin: "16px 0 0" }}>Tienes {info?.drafts} calendarios sin compartir. Desbloquea uno para poder crear otro.</p>
       ) : (
-        <Link href="/crear" className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
+        <Link href={CREAR_CALENDARIO} onClick={startNewCalendar} className={crear.primary} style={{ display: "flex", alignItems: "center", justifyContent: "center", marginTop: 16 }}>
           {list.length ? "Crea otro calendario" : "Crea su calendario"}
         </Link>
       )}

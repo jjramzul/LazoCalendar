@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import styles from "./WrappedPopup.module.css";
+import { useThemeImage } from "./Theme";
 
 export const WRAPPED_POPUP_KEY = "lazo:wrapped-popup:v1";
 
@@ -12,6 +13,7 @@ export const WRAPPED_POPUP_KEY = "lazo:wrapped-popup:v1";
 const showOn = (path: string) => path === "/" || path === "/perfil";
 
 export default function WrappedPopup() {
+  const img = useThemeImage();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const cta = useRef<HTMLAnchorElement>(null);
@@ -46,7 +48,7 @@ export default function WrappedPopup() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.star} src="/3d/star.png" alt="" />
+        <img className={styles.star} src={img("star")} alt="" />
         <p className={styles.eyebrow}>Nuevo · Cierre de año</p>
         <h2 id="wr-title" className={styles.title}>El año que vivimos</h2>
         <p className={styles.sub}>Cada «te amo», cada risa, cada recuerdo de este año, hechos una historia. Regálasela y mira cómo se emociona.</p>

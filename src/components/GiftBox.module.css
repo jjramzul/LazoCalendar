@@ -1,7 +1,7 @@
 .scene{--p:0;position:relative;width:230px;height:256px;flex:none}
 .scene::after{content:"";position:absolute;left:12%;right:8%;bottom:-6px;height:26px;border-radius:50%;background:rgba(0,0,0,.4);filter:blur(12px);z-index:-1}
 .float{position:absolute;left:0;top:0;width:230px;height:256px;animation:giftFloat 4.4s ease-in-out infinite}
-.shake{position:absolute;left:0;top:0;width:230px;height:256px;transform-origin:50% 85%;animation:shake .14s linear infinite;filter:drop-shadow(0 0 calc(var(--p) * 18px) rgba(255,214,110,.9))}
+.shake{position:absolute;left:0;top:0;width:230px;height:256px;transform-origin:50% 85%;animation:shake .14s linear infinite;filter:drop-shadow(0 0 calc(var(--p) * 18px) rgba(var(--c-ffd66e),.9))}
 .lid{position:absolute;left:0;top:0;width:230px;height:256px}
 .layer{position:absolute;left:0;top:0;width:230px;height:256px;max-width:none;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
 @keyframes giftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
@@ -20,9 +20,9 @@
 .boxClip{clip-path:polygon(0 43.2%,100% 48.8%,100% 100%,0 100%)}
 
 /* Interior iluminado de la caja, visible al subir la tapa */
-.cut{position:absolute;left:8%;right:6%;top:41%;height:13%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,#fff8d6,#ffd76b 60%,#f0a030);box-shadow:0 0 26px 8px rgba(255,214,110,.8);opacity:0}
+.cut{position:absolute;left:8%;right:6%;top:41%;height:13%;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgb(var(--c-fff8d6)),rgb(var(--c-ffd76b)) 60%,rgb(var(--c-f0a030)));box-shadow:0 0 26px 8px rgba(var(--c-ffd66e),.8);opacity:0}
 
-.beam{position:absolute;left:50%;top:44%;width:120px;height:300px;margin-left:-60px;margin-top:-296px;background:linear-gradient(0deg,rgba(255,240,180,.95),rgba(255,214,120,.45) 45%,transparent);clip-path:polygon(24% 100%,76% 100%,100% 0,0 0);opacity:0;pointer-events:none;transform-origin:50% 100%}
+.beam{position:absolute;left:50%;top:44%;width:120px;height:300px;margin-left:-60px;margin-top:-296px;background:linear-gradient(0deg,rgba(var(--c-fff0b4),.95),rgba(var(--c-ffd678),.45) 45%,transparent);clip-path:polygon(24% 100%,76% 100%,100% 0,0 0);opacity:0;pointer-events:none;transform-origin:50% 100%}
 
 /* Al abrir: meneo fuerte y rápido, luego la tapa sube */
 .opening .shake{animation-duration:.09s}

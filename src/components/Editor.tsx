@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  adminGet, adminSaveGift, MAP_MAX_PLACES, clearPw, demoMarkOpened, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
+  adminGet, adminSaveGift, MAP_MAX_PLACES, clearPw, demoMarkOpened, demoReset, DEFAULT_TAG, dayLabel, ERROR_TEXT, getSavedPw, parseWords, safeLinkClient,
   type Admin, type AdminGift, type Kind, type MapPlace, type QuizQ,
 } from "@/lib/api";
 import { cleanPlaces } from "@/lib/map";
@@ -120,6 +120,8 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   const showLink = kind === "spotify" || kind === "video";
   const multi = kind === "foto";
   const unlock = dayLabel(g.unlock_at, a.timezone);
+  const single = a.type === "unico";
+  const already = new Date(g.unlock_at).getTime() <= new Date(a.server_now).getTime();
   const isOpened = !!g.opened_at;
 
   const parsed = parseWords(wordsRaw);
@@ -230,6 +232,8 @@ export default function Editor({ code, day }: { code: string; day: number }) {
   async function preview() {
     if (saving || uploading) return;
     if (await save()) {
+      // El regalo único se previsualiza desde la envoltura.
+      if (single) { demoReset(code); return router.push(`/c/${code}/demo`); }
       demoMarkOpened(code, day);
       router.push(`/c/${code}/demo/${day}`);
     }
@@ -244,18 +248,18 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         <Link href={`/c/${code}/editar`} className={styles.round} aria-label="Volver al panel">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
-        <span className={styles.pill}>Regalo {day}</span>
+        <span className={styles.pill}>{single ? (a.to_name ? `Para ${a.to_name}` : "Tu regalo") : `Regalo ${day}`}</span>
         <span style={{ width: 44 }} />
       </div>
 
-      <StepsBar at={1} />
+      <StepsBar at={1} single={single} />
       <h1 className={styles.h1}>¿Qué le regalas?</h1>
 
       <div className={styles.lock}>
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>
         <div>
-          <div className={styles.lockT}>{isOpened ? "Ya lo abrió" : `Se abre solo el ${unlock}, 00:00`}</div>
-          <div className={styles.lockS}>Día {day} · {a.timezone === "America/Bogota" ? "hora de Bogotá" : a.timezone}.</div>
+          <div className={styles.lockT}>{isOpened ? "Ya lo abrió" : single && already ? "Se puede abrir apenas reciba el link" : `Se abre solo el ${unlock}, 00:00`}</div>
+          <div className={styles.lockS}>{single && already ? "Sin fecha: lo abre cuando quiera." : <>{single ? "" : `Día ${day} · `}{a.timezone === "America/Bogota" ? "hora de Bogotá" : a.timezone}.</>}</div>
         </div>
       </div>
 
@@ -356,7 +360,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
             </div>
           )}
           <button type="button" className={styles.drop} onClick={() => file.current?.click()} disabled={uploading}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFE3CF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style={{ stroke: "var(--peach)" }} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>
             <span className={styles.dropT}>{uploading ? "Subiendo…" : uploadTitle}</span>
             <span className={styles.dropS}>{uploadHint}</span>
           </button>
@@ -383,7 +387,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
           <label htmlFor="enlace" className={styles.label}>{kind === "spotify" ? "Link de la canción o playlist (Spotify, YouTube Music, Apple Music…)" : "Link de YouTube o Drive"}</label>
           <input id="enlace" className={styles.input} value={url} inputMode="url" autoCapitalize="none" onChange={(e) => setUrl(e.target.value)} placeholder="Pega el link aquí" />
           {kind === "video" && parseVideo(url)?.provider === "drive" && (
-            <p style={{ margin: "6px 2px 0", fontSize: 13, color: "#ffd98a" }}>
+            <p style={{ margin: "6px 2px 0", fontSize: 13, color: "rgb(var(--gold-c))" }}>
               Importante: en Drive, comparte el video como “Cualquier persona con el enlace”. Si no, quien lo reciba verá “pide acceso” y no podrá verlo.
             </p>
           )}
@@ -400,7 +404,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
             if (st === "noembed")
               return <p role="alert" style={{ margin: "6px 2px 0", fontSize: 13, color: "#ff9a8a", fontWeight: 700 }}>Este video no permite verse fuera de {prov}. Actívale “Permitir la inserción” (en {prov === "YouTube" ? "YouTube Studio, “Mostrar más”" : "los ajustes del video"}) o se abrirá solo con un botón.</p>;
             if (st === "ok")
-              return <p style={{ margin: "6px 2px 0", fontSize: 13, color: "#9be7b0", fontWeight: 700 }}>✓ Video listo: se reproducirá dentro del regalo, con pantalla completa.</p>;
+              return <p style={{ margin: "6px 2px 0", fontSize: 13, color: "rgb(var(--c-9be7b0))", fontWeight: 700 }}>✓ Video listo: se reproducirá dentro del regalo, con pantalla completa.</p>;
             return <p style={{ margin: "6px 2px 0", fontSize: 13, opacity: 0.75 }}>Se reproducirá dentro del regalo, con pantalla completa.</p>;
           })()}
           {kind === "spotify" && /spotify\.link\//.test(url) && (
@@ -421,7 +425,7 @@ export default function Editor({ code, day }: { code: string; day: number }) {
         </button>
       </div>
 
-      <button type="button" className={styles.primary} onClick={save} disabled={saving || uploading}>{saving ? "Guardando…" : "Guardar regalo"}</button>
+      <button type="button" className={styles.primary} onClick={async () => { if ((await save()) && single) router.push(`/c/${code}/editar`); }} disabled={saving || uploading}>{saving ? "Guardando…" : single ? "Guardar y seguir" : "Guardar regalo"}</button>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`${styles.msg} ${msg.ok ? styles.ok : styles.bad}`}>{msg.text}</p>}
       <button type="button" className={styles.secondary} onClick={preview} disabled={saving || uploading}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg>

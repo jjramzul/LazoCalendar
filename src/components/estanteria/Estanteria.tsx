@@ -9,13 +9,21 @@ import s from "./Estanteria.module.css";
 import { DECOR_KINDS, NO_DECOR, floorsFor } from "@/lib/estanteria/shelfBuild";
 import { CATALOG, COLORS, DEFAULT_ITEMS, DEFS, FLOORS, GARLANDS, WALLS, roomBgWide, type Cat, type Item } from "@/lib/estanteria/art";
 
-import { getMyShelf, ownerName, saveMyShelf, type MyShelf, type ShelfLayout } from "@/lib/shelfShare";
+import { getMyShelf, ownerName, saveMyShelf, saveShelfGifts, type MyShelf, type ShelfLayout } from "@/lib/shelfShare";
+import { useThemeImage } from "../Theme";
 
 export type SharedShelf = { name: string | null; layout: ShelfLayout; gifts: number };
 const KEY = "lazo.estanteria.v1";
 const OWNER_KEY = "lazo.estanteria.owner";
+/** Id de la cuenta que tiene en este dispositivo un cambio que todavía no llegó a la nube. */
+const DIRTY_KEY = "lazo.estanteria.dirty";
+/** Última copia local reemplazada por la de la cuenta, por si hiciera falta recuperarla. */
+const BACKUP_KEY = "lazo.estanteria.backup";
 type Saved = { items: Item[]; wall: string; floor: string; gifts: number; garland: string; slots: Record<string, string> };
 const DEF_STATE: Saved = { items: DEFAULT_ITEMS, wall: "crema", floor: "roble", gifts: 12, garland: "luces", slots: {} };
+const sigOf = (l: Pick<Saved, "items" | "wall" | "floor" | "garland" | "slots">) => JSON.stringify([l.items.map((i) => [i.id, i.kind, i.x, i.y, i.s, i.c, i.layer]), l.wall, l.floor, l.garland, Object.entries(l.slots).sort(([a], [b]) => (a < b ? -1 : 1))]);
+const getKey = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const setKey = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
 const num = (v: unknown, lo: number, hi: number, d: number) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 /** Limpia una decoración venga de donde venga (también la de un link público): solo valores conocidos y números acotados. */
 function cleanItems(a: unknown): Item[] | null {
@@ -81,8 +89,8 @@ function protoInfo(i: number): { kind: string; from: string | null } {
 }
 
 export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
+  const art = useThemeImage();
   const [init] = useState<Saved>(() => (shared ? fromPartial(shared.layout, shared.gifts) : load()));
-  const [hadLocal] = useState(() => { try { return !!localStorage.getItem(KEY); } catch { return true; } });
   const [items, setItems] = useState<Item[]>(init.items);
   const [wall, setWall] = useState(init.wall);
   const [floor, setFloor] = useState(init.floor);
@@ -135,6 +143,9 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
   const [logged, setLogged] = useState<boolean | null>(null);
   const [myShelf, setMyShelf] = useState<MyShelf | null>(null);
   const [ready, setReady] = useState(false);
+  // Lo último que se sabe guardado en la cuenta: solo se sube la decoración si es distinta.
+  const synced = useRef<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -145,36 +156,79 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
       const uid = await userId();
       if (!alive) return;
       setLogged(!!uid);
-      let owner: string | null = null;
-      try { owner = localStorage.getItem(OWNER_KEY); } catch {}
-      const apply = (l: Saved) => { setItems(l.items); setWall(l.wall); setFloor(l.floor); setGarland(l.garland); setSlots(l.slots); };
+      const owner = getKey(OWNER_KEY);
+      const apply = (l: Saved) => {
+        setItems(l.items); setWall(l.wall); setFloor(l.floor); setGarland(l.garland); setSlots(l.slots);
+        seq.current = Math.max(seq.current, ...l.items.map((i) => Number(/^n(\d+)$/.exec(i.id)?.[1] ?? 0)));
+      };
       if (!uid) {
         // Sin sesión: si la copia local es de una cuenta, no se muestra a otra persona en este dispositivo.
-        if (owner) apply(DEF_STATE);
+        if (owner) { setKey(DIRTY_KEY, null); apply(DEF_STATE); }
         return;
       }
-      const my = await getMyShelf();
+      const { ok, shelf: my } = await getMyShelf();
       if (!alive) return;
+      // Si no se pudo leer la cuenta no se guarda nada: se podría borrar el diseño bueno.
+      if (!ok) return;
       setMyShelf(my);
-      // La copia local pertenece a otra cuenta: se descarta y se usa la de esta cuenta.
-      if (owner && owner !== uid) apply(my?.layout ? fromPartial(my.layout) : DEF_STATE);
-      else if (my?.layout && !hadLocal) apply(fromPartial(my.layout));
-      try { localStorage.setItem(OWNER_KEY, uid); } catch {}
+      const local = load(), localSig = sigOf(local), defSig = sigOf(DEF_STATE);
+      const cloud = my?.layout ? fromPartial(my.layout) : null;
+      const cloudSig = cloud ? sigOf(cloud) : defSig;
+      synced.current = cloudSig;
+      const mine = !owner || owner === uid;
+      // Manda la cuenta. La copia de este dispositivo solo gana si es de esta persona y tiene un cambio sin subir,
+      // o si la cuenta no tiene más que el diseño inicial.
+      const keepLocal = mine && (getKey(DIRTY_KEY) === uid || cloudSig === defSig);
+      if (!keepLocal) {
+        if (mine && localSig !== cloudSig && localSig !== defSig) setKey(BACKUP_KEY, getKey(KEY));
+        setKey(DIRTY_KEY, null);
+        apply(cloud ?? DEF_STATE);
+      }
+      setKey(OWNER_KEY, uid);
       setReady(true);
     })();
     return () => { alive = false; };
-  }, [shared, proto, hadLocal]);
+  }, [shared, proto, retry]);
   useEffect(() => {
-    if (shared || proto || !ready || !loaded) return;
-    const id = setTimeout(() => { void ownerName().then((n) => saveMyShelf({ items, wall, floor, garland, slots }, shown.length, n).then((m) => { if (m) setMyShelf(m); })); }, 1500);
+    if (shared || proto || !ready) return;
+    const sig = sigOf({ items, wall, floor, garland, slots });
+    if (sig === synced.current) { setKey(DIRTY_KEY, null); return; }
+    setKey(DIRTY_KEY, getKey(OWNER_KEY));
+    if (!loaded) return;
+    const id = setTimeout(() => {
+      void ownerName().then((n) => saveMyShelf({ items, wall, floor, garland, slots }, shown.length, n)).then((m) => {
+        if (!m) return;
+        // Si hubo otro cambio mientras se guardaba, el efecto siguiente lo sube y limpia la marca.
+        synced.current = sig;
+        setMyShelf(m);
+        if (sigOf(load()) === sig) setKey(DIRTY_KEY, null);
+      });
+    }, 1500);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, wall, floor, garland, slots, shown.length, ready, loaded]);
+  }, [items, wall, floor, garland, slots, ready, loaded]);
+  // La cantidad de regalos y el nombre se actualizan aparte, sin volver a escribir la decoración.
+  useEffect(() => {
+    if (shared || proto || !ready || !loaded || !myShelf) return;
+    let alive = true;
+    void ownerName().then((n) => { if (alive && (myShelf.gifts !== shown.length || myShelf.name !== n)) void saveShelfGifts(shown.length, n); });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, loaded, shown.length]);
+  /** Con sesión, no se edita ni se comparte hasta tener el diseño de la cuenta. */
+  const canSave = () => {
+    if (proto || logged === false || ready) return true;
+    notifyCollection({ text: "Todavía no pude cargar tu diseño. Revisa tu conexión e inténtalo otra vez." });
+    if (logged) setRetry((n) => n + 1);
+    return false;
+  };
   const setShared = async (on: boolean) => {
+    if (!canSave()) return;
     setShareBusy(true);
+    const sig = sigOf({ items, wall, floor, garland, slots });
     const m = await saveMyShelf({ items, wall, floor, garland, slots }, shown.length, await ownerName(), on);
     setShareBusy(false);
-    if (m) setMyShelf(m); else notifyCollection({ text: "No pude cambiar el link. Inténtalo otra vez." });
+    if (m) { synced.current = sig; setMyShelf(m); } else notifyCollection({ text: "No pude cambiar el link. Inténtalo otra vez." });
   };
   const link = myShelf ? `${typeof location !== "undefined" ? location.origin : ""}/e/${myShelf.code}` : "";
   const copyLink = async () => { try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {} };
@@ -325,7 +379,7 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
             <div className={s.infoBack} onClick={() => setShareOpen(false)} role="presentation">
               <div className={s.infoCard} role="dialog" aria-modal="true" aria-label="Compartir tu estantería" onClick={(e) => e.stopPropagation()}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/3d/gift_red.png" alt="" width={96} height={96} draggable={false} className={s.infoGift} />
+                <img src={art("gift_red")} alt="" width={96} height={96} draggable={false} className={s.infoGift} />
                 <h2>Comparte tu estantería</h2>
                 {logged === false ? (
                   <>
@@ -357,7 +411,7 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
             <div className={s.infoBack} onClick={() => setInfo(false)} role="presentation">
               <div className={s.infoCard} role="dialog" aria-modal="true" aria-label="Sobre tu estantería" onClick={(e) => e.stopPropagation()}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/3d/gift_red.png" alt="" width={96} height={96} draggable={false} className={s.infoGift} />
+                <img src={art("gift_red")} alt="" width={96} height={96} draggable={false} className={s.infoGift} />
                 <h2>Tu estantería</h2>
                 <p>Aquí viven los regalos que te dan en Lazo. Cada regalo que guardas se pone en un cajón. Toca uno para abrirlo, gira la estantería con el dedo y decórala a tu gusto con el lápiz.</p>
                 <h3>Cómo se agregan</h3>
@@ -397,7 +451,7 @@ export default function Estanteria({ shared }: { shared?: SharedShelf } = {}) {
                   </>
                 )}
               </div>}
-              <button className={`${s.corner} ${s.cornerL}`} aria-label="Editar" onClick={() => { setHist({ stack: [snapNow()], idx: 0 }); setMode("editar"); setTurnHint(false); setMoveHint(true); setBubble(null); setToast(null); }}>{ic("M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z")}</button>
+              <button className={`${s.corner} ${s.cornerL}`} aria-label="Editar" onClick={() => { if (!canSave()) return; setHist({ stack: [snapNow()], idx: 0 }); setMode("editar"); setTurnHint(false); setMoveHint(true); setBubble(null); setToast(null); }}>{ic("M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z")}</button>
               <button className={`${s.corner} ${s.cornerR}`} aria-label="Compartir" onClick={() => { setShareOpen(true); setBubble(null); }}>{ic("M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z")}</button>
             </>
           )}

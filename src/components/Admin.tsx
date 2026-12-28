@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import styles from "./Admin.module.css";
+import AdminThemes from "./AdminThemes";
 
 type Promo = {
   id: string; name: string; percent: number; starts_at: string; ends_at: string;
@@ -422,6 +423,9 @@ type Funnel = {
   cal_created: number; cal_extra_unpaid: number; cal_extra_paid: number; cal_extra_owners: number;
 };
 
+type CalType = { type: string; n: number; users: number; total: number };
+const CAL_TYPE: Record<string, string> = { adviento: "Adviento", cumpleanos: "Cumpleaños", personalizado: "A tu manera", unico: "Una sola sorpresa" };
+
 type Scope = "all" | "cal" | "wrap";
 const SCOPES: [Scope, string, React.ReactNode][] = [
   ["all", "Todo", <path key="a" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />],
@@ -451,13 +455,15 @@ function MetricsView() {
   const [m, setM] = useState<Metrics | null>(null);
   const [w, setW] = useState<WrapMetrics | null>(null);
   const [fn, setFn] = useState<Funnel | null>(null);
+  const [types, setTypes] = useState<CalType[] | null>(null);
   useEffect(() => {
     let live = true;
-    void Promise.all([supabase.rpc("admin_metrics", { p_days: days || 36500 }), supabase.rpc("admin_wrapped_metrics", { p_days: days || 36500 }), supabase.rpc("admin_funnel", { p_days: days || 36500 })]).then(([a, b, c]) => {
+    void Promise.all([supabase.rpc("admin_metrics", { p_days: days || 36500 }), supabase.rpc("admin_wrapped_metrics", { p_days: days || 36500 }), supabase.rpc("admin_funnel", { p_days: days || 36500 }), supabase.rpc("admin_calendar_types", { p_days: days || 36500 })]).then(([a, b, c, d]) => {
       if (!live) return;
       setM(a.data as Metrics);
       setW(b.data as WrapMetrics);
       setFn((c.data as Funnel | null) && !(c.data as { error?: string }).error ? (c.data as Funnel) : null);
+      setTypes(Array.isArray(d.data) ? (d.data as CalType[]) : null);
     });
     return () => { live = false; };
   }, [days]);
@@ -533,6 +539,14 @@ function MetricsView() {
                 <Kpi big={m.calendars} label={`calendarios · ${cal.nAll} compras en total`} />
                 <Kpi big={m.users} label={`cuentas · ${m.users_marketing} aceptan promos`} />
               </div>
+              {types && (
+                <Block title="Tipo de calendario" empty={types.length === 0 ? "Aún no hay calendarios." : undefined}>
+                  <table className={styles.table}>
+                    <thead><tr><th>Tipo</th><th>{days ? `En ${days} días` : "Creados"}</th><th>Personas</th>{days > 0 && <th>En total</th>}</tr></thead>
+                    <tbody>{types.map((t) => <tr key={t.type}><td>{CAL_TYPE[t.type] ?? t.type}</td><td>{t.n}</td><td>{t.users}</td>{days > 0 && <td>{t.total}</td>}</tr>)}</tbody>
+                  </table>
+                </Block>
+              )}
               {fn && (
                 <Block title="Calendarios extra (después del primero)">
                   <table className={styles.table}>
@@ -634,7 +648,7 @@ function MetricsView() {
 export default function Admin() {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
   const [ok, setOk] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<"promos" | "metrics">("promos");
+  const [tab, setTab] = useState<"promos" | "metrics" | "themes">("promos");
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSess(data.session));
@@ -653,11 +667,12 @@ export default function Admin() {
     <div className={styles.wrap}>
       <Link href="/perfil" className={styles.back}>← Mi perfil</Link>
       <h1 className={styles.h1}>Admin</h1>
-      <div className={styles.seg} role="tablist">
+      <div className={styles.seg} style={{ gridTemplateColumns: "repeat(3,1fr)" }} role="tablist">
         <button role="tab" aria-selected={tab === "promos"} className={tab === "promos" ? styles.on : ""} onClick={() => setTab("promos")}>Promociones</button>
         <button role="tab" aria-selected={tab === "metrics"} className={tab === "metrics" ? styles.on : ""} onClick={() => setTab("metrics")}>Métricas</button>
+        <button role="tab" aria-selected={tab === "themes"} className={tab === "themes" ? styles.on : ""} onClick={() => setTab("themes")}>Estilos</button>
       </div>
-      {tab === "promos" ? <Promos /> : <MetricsView />}
+      {tab === "promos" ? <Promos /> : tab === "metrics" ? <MetricsView /> : <AdminThemes />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Cobro con tarjeta vía Wompi. El cliente tokeniza la tarjeta directo con Wompi (clave pública);
-// aquí solo se calcula el precio en COP, se crea la transacción y se entrega el cupo cuando Wompi aprueba.
+// aquí solo se calcula el precio en COP, se crea la transacción y se desbloquea el calendario cuando Wompi aprueba.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -112,6 +112,8 @@ async function settle(admin: Admin, p: any, txn: any): Promise<string> {
   return "PENDING";
 }
 
+const cleanCode = (s: unknown) => String(s ?? "").toUpperCase().replace(/\s/g, "").slice(0, 16);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -132,7 +134,14 @@ Deno.serve(async (req) => {
     // ---------- Cotización ----------
     if (body.action === "quote") {
       const coupon = String(body.coupon ?? "").slice(0, 40);
-      const { data: q, error } = await userClient.rpc("quote_calendar", { p_coupon: coupon || null });
+      const calCode = cleanCode(body.code);
+      if (calCode) {
+        const { data: cal } = await admin.from("calendars").select("id,paid_at").eq("gift_code", calCode).eq("owner_id", user.id).maybeSingle();
+        if (!cal) return json({ error: "not_found" });
+        if (cal.paid_at) return json({ error: "already_paid" });
+      }
+      // El precio depende de lo que se desbloquea: el regalo único tiene el suyo.
+      const { data: q, error } = await userClient.rpc("quote_calendar", { p_coupon: coupon || null, p_code: calCode || null });
       if (error || !q) return json({ error: "network" });
       if (q.error) return json({ error: q.error, price: q.price });
 
@@ -141,7 +150,7 @@ Deno.serve(async (req) => {
       const rate = await getRate(admin);
       const margin = Number(await cfg(admin, "fx_margin_percent", "2"));
       const pesos = Math.ceil(((q.final / 100) * rate * (1 + margin / 100)) / 100) * 100;
-      const quote_token = await signQuote({ u: user.id, f: q.final, c: q.coupon ?? "", cop: pesos, r: rate, exp: Date.now() + 15 * 60e3 });
+      const quote_token = await signQuote({ u: user.id, k: calCode, f: q.final, c: q.coupon ?? "", cop: pesos, r: rate, exp: Date.now() + 15 * 60e3 });
 
       const m = await fetch(`${BASE}/merchants/${PUB}`);
       const mj = await m.json();
@@ -164,8 +173,17 @@ Deno.serve(async (req) => {
       if (!qt || qt.u !== user.id) return json({ error: "quote_expired" });
       if (!body.card_token || !body.acceptance_token || !body.accept_personal_auth) return json({ error: "bad_request" });
 
+      // Revalidar el calendario (sigue sin pagar y es de esta cuenta)
+      let calId: string | null = null;
+      if (qt.k) {
+        const { data: cal } = await admin.from("calendars").select("id,paid_at").eq("gift_code", String(qt.k)).eq("owner_id", user.id).maybeSingle();
+        if (!cal) return json({ error: "not_found" });
+        if (cal.paid_at) return json({ error: "already_paid" });
+        calId = cal.id;
+      }
+
       // Revalidar cupón y precio en este momento
-      const { data: q } = await userClient.rpc("quote_calendar", { p_coupon: qt.c || null });
+      const { data: q } = await userClient.rpc("quote_calendar", { p_coupon: qt.c || null, p_code: qt.k || null });
       if (!q || q.error || q.final !== qt.f || q.final <= 0) return json({ error: "quote_expired" });
 
       const since = new Date(Date.now() - 10 * 60e3).toISOString();
@@ -177,7 +195,7 @@ Deno.serve(async (req) => {
       const reference = `LAZO-${id}`;
       const amount = Number(qt.cop) * 100;
       const ins = await admin.from("purchases").insert({
-        id, user_id: user.id, price_cents: q.price, percent: q.percent, coupon_code: qt.c || null,
+        id, user_id: user.id, calendar_id: calId, price_cents: q.price, percent: q.percent, coupon_code: qt.c || null,
         paid_cents: q.final, status: "pending", simulated: false, currency: "USD", provider: "wompi",
         provider_ref: reference, cop_cents: amount, fx_rate: qt.r,
       });

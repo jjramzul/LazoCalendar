@@ -5,6 +5,7 @@ import Link from "next/link";
 import { copyText, shareLink } from "@/lib/wrapped/share";
 import p from "./Panel.module.css";
 import c from "./Perfil.module.css";
+import { useThemeImage } from "./Theme";
 
 const SHARE_ICON = "M21 11.5L13.5 4.5V8.6C7.4 9 4 12.8 3 19.5c2.6-3.6 5.8-5.2 10.5-5.2v4.4z";
 const COPY_ICON = "M9 9h10v11H9zM5 15V4h10";
@@ -20,6 +21,7 @@ function Ico({ d, size = 18 }: { d: string; size?: number }) {
 export function ShareBox({ link, code, eyebrow, title, text, note, onShared, id }: {
   link: string; code?: string; eyebrow: string; title: string; text: string; note?: string; onShared?: () => void; id?: string;
 }) {
+  const art = useThemeImage();
   const [copied, setCopied] = useState(false);
   async function copy() {
     if (await copyText(link)) { setCopied(true); onShared?.(); setTimeout(() => setCopied(false), 1800); } else window.prompt("Copia el enlace", link);
@@ -32,7 +34,7 @@ export function ShareBox({ link, code, eyebrow, title, text, note, onShared, id 
   return (
     <section id={id} className={p.share} style={{ scrollMarginTop: 16 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={p.shareImg} src="/3d/star.png" alt="" />
+      <img className={p.shareImg} src={art("star")} alt="" />
       <div className={p.eyebrow}>{eyebrow}</div>
       <div className={p.linkBox}>{link.replace(/^https?:\/\//, "")}</div>
       <div className={p.linkRow}>

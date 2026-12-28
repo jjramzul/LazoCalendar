@@ -225,7 +225,8 @@ function WrappedCreateInner({ onFresh }: { onFresh: () => void }) {
     if (step === "edit" && auth === "yes" && (fromChat || chatUsed || wrapId)) {
       try { const id = await ensureWrap(); if (id) await saveWrap(id, latest.current()); } catch { /* se sale igual */ }
     }
-    router.push("/");
+    // Quien llegó desde la pantalla de elegir regalo vuelve a ella.
+    router.push(new URLSearchParams(window.location.search).get("desde") === "crear" ? "/crear" : "/");
   }
 
   useEffect(() => {

@@ -20,7 +20,7 @@ function nice(msg: string): string {
   return "Algo falló. Inténtalo de nuevo.";
 }
 
-export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; title?: string }) {
+export function AuthScreen({ redirect = "/crear", title, back = "/" }: { redirect?: string; title?: string; back?: string }) {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
@@ -140,7 +140,7 @@ export function AuthScreen({ redirect = "/crear", title }: { redirect?: string; 
   return (
     <main className={styles.page} data-bg="dark">
       <div className={styles.head}>
-        <Link href="/" className={styles.round} aria-label="Volver al inicio">
+        <Link href={back} className={styles.round} aria-label={back === "/" ? "Volver al inicio" : "Volver"}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </Link>
         <h1 className={styles.h1}>{title ?? (mode === "in" ? "Entra para crear" : "Crea tu cuenta")}</h1>

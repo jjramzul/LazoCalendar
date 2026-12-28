@@ -37,6 +37,9 @@ def button(name,label,th,outline=False,H=300):
     d.text((W/2,y0+bh/2+2),label,font=f,fill=col,anchor='mm'); im.save(O+name,optimize=True)
 button('btn-calendar.png','Ver mi calendario','red'); button('btn-create.png','Crear mi calendario','peach'); button('btn-share.png','Compartir mi calendario','green')
 button('btn-another.png','Crear otro calendario','red',True,H=200); button('btn-photo.png','Ver su foto','red',True,H=200); button('btn-video.png','Ver su video','red',True,H=200)
+# Regalo único: mismos bloques sin la palabra «calendario».
+headline('h-reminder-regalo.png','Tu regalo está esperando a alguien','green')
+button('btn-regalo.png','Ver mi regalo','red'); button('btn-share-regalo.png','Compartir mi regalo','green'); button('btn-share-regalo-peach.png','Compartir mi regalo','peach')
 def top(th):
     c=TH[th]; hero=Image.open(O+c['hero']).convert('RGB'); HH=150
     im=Image.new('RGB',(W,HH+hero.height),c['bg']); d=ImageDraw.Draw(im)

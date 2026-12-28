@@ -25,12 +25,23 @@ export function clearIntent(): void {
   try { localStorage.removeItem(KEY); } catch { /* nada */ }
 }
 
-/** Ir a crear un calendario. Si ya estás en /crear (por ejemplo en la pantalla «¡Listo!»), la ruta no cambia
+/** El paso 1 del calendario. /crear a secas es la pantalla anterior, donde se elige qué regalar. */
+export const CREAR_CALENDARIO = "/crear?tipo=calendario";
+/** El paso 1 del regalo único. */
+export const CREAR_UNICO = "/crear?tipo=unico";
+
+// Next conserva el formulario al salir y volver. Si se quedó en «¡Listo!», al elegir calendario otra vez debe empezar uno nuevo.
+let wantsNew = false;
+export const startNewCalendar = () => { wantsNew = true; };
+export const takeNewCalendar = () => { const v = wantsNew; wantsNew = false; return v; };
+
+/** Ir directo a crear un calendario, sin pasar por la elección. Si ya estás ahí (por ejemplo en la pantalla «¡Listo!»), la ruta no cambia
  *  y Next no vuelve a montar el formulario: por eso se avisa para que empiece uno nuevo y vacío. */
 export function goCrear(router: { push: (href: string) => void }) {
-  if (typeof window !== "undefined" && window.location.pathname === "/crear") {
+  if (typeof window !== "undefined" && window.location.pathname + window.location.search === CREAR_CALENDARIO) {
     window.dispatchEvent(new Event("lazo:crear-nuevo"));
     return;
   }
-  router.push("/crear");
+  startNewCalendar();
+  router.push(CREAR_CALENDARIO);
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { buyCalendar, copMoney, getPromo, money, myCalendars, payError, tokenizeCard, wompiPay, wompiQuote, wompiStatus, type Promo, type WompiQuote } from "@/lib/api";
+import { CREAR_CALENDARIO } from "@/lib/intent";
 import { adventLeft, promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { supabase } from "@/lib/supabase";
@@ -13,6 +14,7 @@ import { Loading } from "@/components/wrapped/Warm";
 import PaidPopup from "@/components/wrapped/PaidPopup";
 import crear from "./Crear.module.css";
 import styles from "./Comprar.module.css";
+import { useTheme } from "./Theme";
 
 const brandOf = (n: string) => (/^4/.test(n) ? "Visa" : /^(5[1-5]|2[2-7])/.test(n) ? "Mastercard" : /^3[47]/.test(n) ? "American Express" : "");
 
@@ -67,6 +69,8 @@ function Checkout() {
   const [challenge, setChallenge] = useState<string | null>(null);
   const [promo, setPromo] = useState<Promo | null>(null);
   const countdown = usePromoCountdown(promo);
+  const theme = useTheme();
+  const single = base?.type === "unico";
   const [advent, setAdvent] = useState<number | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setAdvent(adventLeft()), 0);
@@ -88,7 +92,7 @@ function Checkout() {
       if (!alive) return;
       const draft = info?.calendars.filter((c) => c.paid === false).pop();
       if (draft) setCode(draft.gift_code);
-      else router.replace("/crear");
+      else router.replace(CREAR_CALENDARIO);
     });
     return () => { alive = false; };
   }, [router]);
@@ -192,7 +196,7 @@ function Checkout() {
     return (
       <main className={crear.page} data-bg="dark">
         <PaidPopup
-          title="¡Calendario desbloqueado!"
+          title={single ? "¡Regalo desbloqueado!" : "¡Calendario desbloqueado!"}
           text={`${done === 0 ? "Tu cupón cubrió el 100%, no se cobró nada." : "Pago aprobado. El recibo llega a tu correo."} Ya puedes copiar el link y compartirlo con esa persona.`}
           cta="Copiar el link"
           href={`/c/${code}/editar`}
@@ -213,7 +217,7 @@ function Checkout() {
     <main className={crear.page} data-bg="dark">
       <div className={crear.head}>
         <Back href="/perfil" />
-        <h1 className={crear.h1}>Desbloquea tu calendario</h1>
+        <h1 className={crear.h1}>{single ? "Desbloquea tu regalo" : "Desbloquea tu calendario"}</h1>
       </div>
       <p className={crear.lead}>Pagas una sola vez, no caduca. Al pagar se activa el link para compartirlo.</p>
 
@@ -222,24 +226,24 @@ function Checkout() {
           <span className={styles.promoShine} aria-hidden="true" />
           <div className={styles.promoPct} aria-hidden="true">{promo.percent}<small>%</small></div>
           <div className={styles.promoTxt}>
-            <b>Oferta de Navidad: {promo.percent} % de descuento</b>
+            <b>{theme.offer}: {promo.percent} % de descuento</b>
             <span>
-              {promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario. </>}
+              {!single && promo.price != null && promo.final != null && <><s>{money(promo.price)}</s> {money(promo.final)} por calendario. </>}
               {promoEnd(promo) ? `Hasta el ${promoEnd(promo)}` : ""}{countdown ? ` · ${countdown}` : ""}.
             </span>
           </div>
         </aside>
       )}
 
-      {advent != null && (
+      {advent != null && !single && (
         <p className={styles.advent}>Si creas hoy un adviento, te {advent === 1 ? "alcanza 1 regalo" : `alcanzan ${advent} regalos`} antes del 24 de diciembre.</p>
       )}
 
       <section className={styles.sum} aria-label="Resumen">
-        <div className={styles.row}><span>Desbloquear calendario</span><b>{base ? money(base.price) : "…"}</b></div>
+        <div className={styles.row}><span>{single ? "Desbloquear regalo único" : "Desbloquear calendario"}</span><b>{base ? money(base.price) : "…"}</b></div>
         {quote && quote.percent > 0 && (
           <div className={`${styles.row} ${styles.disc}`}>
-            <span>{quote.coupon && quote.percent > (quote.promo_percent ?? 0) ? `Cupón ${quote.coupon}` : "Promo Navidad"} (−{quote.percent}%)</span>
+            <span>{quote.coupon && quote.percent > (quote.promo_percent ?? 0) ? `Cupón ${quote.coupon}` : theme.promo} (−{quote.percent}%)</span>
             <b>−{money(quote.price - quote.final)}</b>
           </div>
         )}

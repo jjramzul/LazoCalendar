@@ -129,7 +129,7 @@ export default function Stories({ view, cardHref, onShare, only, onFinished }: {
   const t = view.totals;
 
   return (
-    <div className={`${s.wrap} ${only ? s.only : ""}`}>
+    <div className={`${s.wrap} ${only ? s.only : ""}`} data-theme="navidad">
       <div
         className={`${s.phone} ${paused ? s.paused : ""}`}
         style={{ "--bar": BAR[themeAt(Math.min(i, total - 1))] } as CSSProperties}

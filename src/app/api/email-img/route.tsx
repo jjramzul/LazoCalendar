@@ -38,13 +38,14 @@ export async function GET(req: Request) {
 
   if (k === "reaction") {
     const msg = cut(d.msg, 280);
+    const tag = d.single ? "Regalo" : `Regalo ${cut(d.pos, 4)}`; // el regalo único no tiene número
     const title = cut(d.giftTitle, 80);
     const giftBuf = await fetch(new URL("/email/s-gift-cream.png", u.origin)).then((r) => r.arrayBuffer());
     const giftSrc = `data:image/png;base64,${Buffer.from(giftBuf).toString("base64")}`;
-    height = 76 + lines(`Regalo ${d.pos} · ${title}`, 38) * 40 + 67 + 248 + (msg ? 36 + 60 + lines(msg, 48) * 51 : 0);
+    height = 76 + lines(`${tag} · ${title}`, 38) * 40 + 67 + 248 + (msg ? 36 + 60 + lines(msg, 48) * 51 : 0);
     el = (
       <div style={{ ...root, height }}>
-        <div style={{ display: "flex", fontSize: 26, letterSpacing: 4, fontWeight: 700, textTransform: "uppercase", lineHeight: 1.5 }}>{`Regalo ${cut(d.pos, 4)} · ${title}`}</div>
+        <div style={{ display: "flex", fontSize: 26, letterSpacing: 4, fontWeight: 700, textTransform: "uppercase", lineHeight: 1.5 }}>{`${tag} · ${title}`}</div>
         <div style={{ display: "flex", fontSize: 38, marginTop: 14, lineHeight: 1.4 }}>
           <b style={{ marginRight: 10 }}>{cut(d.who, 60)}</b>
           {`${cut(d.verb, 30)} ${cut(d.target, 30)}.`}
@@ -118,7 +119,7 @@ export async function GET(req: Request) {
     el = (
       <div style={{ ...root, height }}>
         <div style={{ display: "flex", fontSize: 26, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase" }}>{`Comprobante ${cut(d.num, 20)}`}</div>
-        <div style={{ display: "flex", fontSize: 36, marginTop: 14, lineHeight: 1.4 }}>Ya puedes crear tu calendario y llenarlo de regalos para esa persona especial.</div>
+        <div style={{ display: "flex", fontSize: 36, marginTop: 14, lineHeight: 1.4 }}>{d.single ? "Tu regalo ya está desbloqueado. Solo falta mandárselo a esa persona especial." : "Ya puedes crear tu calendario y llenarlo de regalos para esa persona especial."}</div>
         <div style={{ display: "flex", flexDirection: "column", width: "100%", marginTop: 26, background: c.card, borderRadius: 30, padding: "10px 40px" }}>
           {ls.map((x, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "22px 0", borderBottom: i < ls.length - 1 ? `3px solid ${c.line}` : "none", fontSize: x.strong ? 40 : 32, fontWeight: x.strong ? 700 : 400 }}>
@@ -162,8 +163,8 @@ export async function GET(req: Request) {
     const who = cut(d.who, 60);
     const intro = `Armaste “${cal}” con mucho cariño, pero todavía nadie lo ha abierto. Solo falta mandarle el link a ${who}.`;
     const steps: [string, string][] = [
-      ["Copia tu link", "En tu perfil, toca “Compartir” junto a tu calendario."],
-      ["Mándaselo por WhatsApp", "Cada día se abre un regalo nuevo: mientras antes lo reciba, más días disfruta."],
+      ["Copia tu link", `En tu perfil, toca “Compartir” junto a tu ${d.single ? "regalo" : "calendario"}.`],
+      ["Mándaselo por WhatsApp", d.single ? "Lo abre desde el link, sin crear una cuenta." : "Cada día se abre un regalo nuevo: mientras antes lo reciba, más días disfruta."],
       ["Recibe sus reacciones", "Te avisamos por correo cada vez que reaccione."],
     ];
     height = 60 + lines(intro, 48) * 58 + 70 + 3 * 150 + 130;

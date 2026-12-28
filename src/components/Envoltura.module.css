@@ -1,0 +1,52 @@
+/* --u es "1px del diseño" (390 × 800): todo crece o se encoge junto para caber en cualquier pantalla. */
+.page{--p:0;--u:min(1.15px,.125dvh,.2564vw);position:relative;z-index:0;min-height:100vh;min-height:100dvh;overflow:hidden;color:var(--cream);
+  margin-bottom:calc(100lvh - 100dvh + 64px + env(safe-area-inset-bottom))}
+.light{position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 50% 45%,#fff 0%,rgb(var(--c-fff3c4)) 28%,rgb(var(--c-ffd36b)) 62%,rgb(var(--c-ffb347)))}
+
+/* El papel son dos mitades que se juntan bajo la cinta. */
+.half{position:absolute;z-index:-1;top:-6%;bottom:-6%;width:50.1%;overflow:hidden;
+  background:radial-gradient(circle,rgba(var(--c-ffe1c8),.15) 0 2.5px,transparent 3px) 0 0/26px 26px,radial-gradient(circle,rgba(var(--c-ffe1c8),.15) 0 2.5px,transparent 3px) 13px 13px/26px 26px,linear-gradient(rgb(var(--c-e2452c)),rgb(var(--red-c)) 45%,rgb(var(--c-b52a17)))}
+.left{left:0;background-position:right 0 top 0,right 13px top 13px,0 0;transform-origin:0 50%}
+.right{right:0;transform-origin:100% 50%}
+.across,.down{position:absolute;box-shadow:0 3px 12px rgba(0,0,0,.28)}
+.across{left:0;right:0;top:calc(5.36% + var(--u)*261);height:calc(var(--u)*58);background:linear-gradient(#d98f1e,#f7bd4f 22%,#f3ae38 60%,#d18418)}
+.down{top:0;bottom:0;width:calc(var(--u)*29)}
+.left .down{right:0;background:linear-gradient(90deg,#d98f1e,#f7bd4f 44%,#f5b543)}
+.right .down{left:0;background:linear-gradient(90deg,#f5b543,#f3ae38 20%,#d18418)}
+
+.top{position:absolute;left:0;right:0;top:0;z-index:3;max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px 0;display:flex;align-items:center;justify-content:space-between}
+.logo{color:var(--logo-color);font-family:var(--logo);font-weight:700;font-size:32px;line-height:32px;text-decoration:none}
+.edit{width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.2);background:rgba(var(--c-4a0f0a),.4);color:var(--cream);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+
+.stage{position:absolute;top:0;left:50%;width:calc(var(--u)*390);height:calc(var(--u)*690);margin-left:calc(var(--u)*-195);pointer-events:none}
+.bow{position:absolute;left:calc(var(--u)*55);top:calc(var(--u)*150);width:calc(var(--u)*280);filter:drop-shadow(0 12px 14px rgba(0,0,0,.35));transform-origin:50% 48%;
+  transform:translateY(calc(var(--p)*10px)) rotate(calc(var(--p)*-7deg)) scale(calc(1 + var(--p)*.09),calc(1 - var(--p)*.07))}
+.string{position:absolute;left:calc(var(--u)*194);top:calc(var(--u)*320);width:calc(var(--u)*3);height:calc(var(--u)*132);background:rgb(var(--gold-light-c))}
+.tag{position:absolute;left:calc(var(--u)*70);top:calc(var(--u)*432);width:calc(var(--u)*250);margin:0;padding:calc(var(--u)*38) calc(var(--u)*16) calc(var(--u)*20);border-radius:calc(var(--u)*26);
+  display:flex;flex-direction:column;align-items:center;text-align:center;color:rgb(var(--ink-c));background:linear-gradient(160deg,rgb(var(--peach-c)),rgb(var(--peach-2-c)));box-shadow:0 16px 28px rgba(0,0,0,.32);
+  transform-origin:50% -60%;transform:rotate(-3deg);animation:sway 5s ease-in-out infinite}
+.tag::before{content:"";position:absolute;top:calc(var(--u)*13);left:calc(50% - var(--u)*8);width:calc(var(--u)*16);height:calc(var(--u)*16);border-radius:50%;background:rgb(var(--c-8f1d10))}
+.small{font-size:calc(var(--u)*16);line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.name{margin:calc(var(--u)*2) 0 calc(var(--u)*6);max-width:100%;font-family:var(--display);font-weight:700;font-size:calc(var(--u)*52);line-height:.95;color:rgb(var(--red-c));overflow-wrap:anywhere}
+.name[data-len=m]{font-size:calc(var(--u)*38)}
+.name[data-len=l]{font-size:calc(var(--u)*21);line-height:1}
+.date{margin-top:calc(var(--u)*8);font-size:calc(var(--u)*15);line-height:1.3;font-weight:700}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(1.5deg)}}
+
+.bottom{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));max-width:430px;margin:0 auto;padding:0 20px}
+.slide{border-radius:32px;background:rgba(var(--c-4a0f0a),.86)}
+.wait{border-radius:26px;background:rgba(var(--c-4a0f0a),.88);padding:12px 16px 14px;text-align:center}
+.wait span{display:block;font-size:15px;font-weight:600}
+.wait b{display:block;margin-top:2px;font-family:var(--display);font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}
+
+/* Abrir: cae el lazo con la etiqueta y las dos mitades se separan sobre la luz. */
+.opening .bow{animation:bowFall .95s cubic-bezier(.5,-.25,.8,.6) forwards}
+.opening .tag,.opening .string{animation:tagFall .8s .08s cubic-bezier(.5,0,.9,.6) forwards}
+.opening .left{animation:openLeft .8s .42s cubic-bezier(.4,0,.2,1) forwards}
+.opening .right{animation:openRight .8s .42s cubic-bezier(.4,0,.2,1) forwards}
+.opening .top,.opening .bottom{opacity:0;transition:opacity .25s;pointer-events:none}
+@keyframes bowFall{from{transform:translateY(10px) rotate(-7deg) scale(1.09,.93)}to{transform:translateY(105vh) rotate(38deg)}}
+@keyframes tagFall{from{transform:rotate(-3deg)}to{transform:translateY(100vh) rotate(-22deg)}}
+@keyframes openLeft{to{transform:translateX(-72%) rotate(-5deg)}}
+@keyframes openRight{to{transform:translateX(72%) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.opening .half,.opening .stage{opacity:0}}

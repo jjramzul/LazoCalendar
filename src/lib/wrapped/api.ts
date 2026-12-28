@@ -3,7 +3,7 @@ import { tokenizeCard, payError, type PayStatus } from "@/lib/api";
 import type { WrappedView } from "./view";
 
 export type WrapQuote = {
-  price: number; final: number; percent: number; has_calendar: boolean; currency: "USD"; coupon?: string | null; promo_percent?: number;
+  price: number; final: number; percent: number; has_calendar: boolean; free_gift?: boolean; currency: "USD"; coupon?: string | null; promo_percent?: number;
   cop: number; rate: number; test?: boolean; quote_token: string; public_key: string; base: string;
   banks: { code: string; name: string }[];
   wompi: { acceptance_token: string; terms_url: string; accept_personal_auth: string; privacy_url: string };

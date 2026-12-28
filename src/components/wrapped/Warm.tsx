@@ -3,14 +3,16 @@
 import type { WrappedView } from "@/lib/wrapped/view";
 import { parseSong } from "@/lib/wrapped/media";
 import styles from "./Warm.module.css";
+import { useThemeImage } from "../Theme";
 
 /** Pantalla de carga con el regalito de Lazo, mientras llegan las fotos y la canción. */
 export function Loading({ text = "Preparando tu historia…" }: { text?: string }) {
+  const art = useThemeImage();
   return (
     <main className={styles.wrap} aria-busy="true" aria-live="polite">
       <div className={styles.glow} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.gift} src="/3d/gift_red.png" alt="" width={120} height={120} draggable={false} />
+      <img className={styles.gift} src={art("gift_red")} alt="" width={120} height={120} draggable={false} />
       <p className={styles.txt}>{text}</p>
       <div className={styles.dots} aria-hidden="true"><i /><i /><i /></div>
     </main>

@@ -62,7 +62,7 @@ export default function Respuestas({ code }: { code: string }) {
         <span className={styles.pill}>{a.to_name ? `De ${a.to_name}` : "Respuestas"}</span>
       </div>
       <h1 className={styles.h1}>Respuestas</h1>
-      <p className={styles.sub}>Todo lo que ha dejado quien recibe tu calendario.</p>
+      <p className={styles.sub}>Todo lo que ha dejado quien recibe {a.type === "unico" ? "tu regalo" : "tu calendario"}.</p>
 
       <div className={styles.stats}>
         <div><b>{nReact}</b><span>Reacciones y mensajes</span></div>

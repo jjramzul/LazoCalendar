@@ -24,7 +24,7 @@ type Props = {
  * Deslizador: mueve el DOM directamente en cada pointermove (sin re-render),
  * así sigue al dedo sin retraso. Soporta touch, mouse y teclado.
  */
-export default function SlideToAct({ label, onComplete, ink = "#7a1a12", onProgress }: Props) {
+export default function SlideToAct({ label, onComplete, ink = "rgb(var(--slide-ink-c))", onProgress }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ id: number; px: number; x0: number; t: number; v: number } | null>(null);

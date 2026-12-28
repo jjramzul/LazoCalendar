@@ -6,14 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { getPromo, money, type Promo } from "@/lib/api";
 import { promoEnd, promoHoursLeft, promoKey } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
+import { CREAR_CALENDARIO } from "@/lib/intent";
 import styles from "./PromoPopup.module.css";
 import { WRAPPED_POPUP_KEY } from "./WrappedPopup";
+import { useTheme } from "./Theme";
 
 // Solo sale en estas páginas (inicio, perfil y el panel de edición del calendario; nunca en la vista del destinatario
 // ni en el pago) y una sola vez por navegador.
 const showOn = (path: string) => path === "/" || path === "/perfil" || /^\/c\/[^/]+\/editar\/?$/.test(path);
 
 export default function PromoPopup() {
+  const theme = useTheme();
   const path = usePathname();
   const [promo, setPromo] = useState<Promo | null>(null);
   const [open, setOpen] = useState(false);
@@ -72,7 +75,7 @@ export default function PromoPopup() {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <span className={styles.shine} aria-hidden="true" />
-        <p className={styles.eyebrow}>{last ? "Último llamado" : "Oferta de Navidad"}</p>
+        <p className={styles.eyebrow}>{last ? "Último llamado" : theme.offer}</p>
         <p className={styles.big} aria-hidden="true">{promo.percent}<small>%</small></p>
         <h2 id="promo-title" className={styles.title}>{last ? `Tu ${promo.percent} % de descuento se acaba pronto` : `${promo.percent} % de descuento en tu próximo calendario`}</h2>
         <p className={styles.sub}>Regálale otro a tu mamá, a tu mejor amigo o a esa persona especial{end ? ` hasta el ${end}` : ""}.</p>
@@ -83,7 +86,7 @@ export default function PromoPopup() {
           </p>
         )}
         {cd && <p className={styles.chip}>{cd.charAt(0).toUpperCase() + cd.slice(1)}</p>}
-        <Link ref={cta} href="/crear" className={styles.cta} onClick={close}>{last ? "Aprovechar ahora" : "Quiero mi descuento"}</Link>
+        <Link ref={cta} href={CREAR_CALENDARIO} className={styles.cta} onClick={close}>{last ? "Aprovechar ahora" : "Quiero mi descuento"}</Link>
         <button type="button" className={styles.later} onClick={close}>Ahora no</button>
       </div>
     </div>

@@ -3,19 +3,21 @@
 import StepsBar from "./StepsBar";
 import Link from "next/link";
 import LockedPopup from "./LockedPopup";
-import { useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { adminSaveGift, createCalendar, duplicateStructure, myCalendars, savePw, type MyCalendar, type MyInfo } from "@/lib/api";
-import { clearIntent, getIntent, type Occasion } from "@/lib/intent";
+import { clearIntent, CREAR_CALENDARIO, CREAR_UNICO, getIntent, takeNewCalendar, type Occasion } from "@/lib/intent";
 import { fillName, getTemplate } from "@/lib/templates";
 import Banner from "./Banner";
+import Elegir from "./Elegir";
 import TextSize from "./TextSize";
 import ParaQuienMas from "./ParaQuienMas";
 import { supabase } from "@/lib/supabase";
 import { AccountFooter, AuthScreen } from "./Auth";
 import PwField from "./PwField";
 import styles from "./Crear.module.css";
+import { useAppTheme, useThemeImage } from "./Theme";
 
 type T = "adviento" | "cumpleanos" | "personalizado";
 const TYPES: { id: T; label: string; sub: string; icon: string }[] = [
@@ -65,9 +67,19 @@ function ReadOnly({ children }: { children: React.ReactNode }) {
   );
 }
 
-function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; onChanged: () => void; extra: boolean }) {
+// Cada cuenta tiene una creación gratis, sea calendario, Wrapped o regalo único.
+const FREE = <><b>Este va por nuestra cuenta.</b> Tu cuenta trae un regalo gratis y lo usas al crear este.</>;
+const EXTRA = "Lo creas y lo armas sin pagar, y solo pagas cuando quieras compartirlo.";
+
+function CrearForm({ accountEmail, onChanged, onFresh, extra, free }: { accountEmail: string; onChanged: () => void; onFresh: () => void; extra: boolean; free: boolean }) {
+  const art = useThemeImage();
   const router = useRouter();
-  const [type, setType] = useState<T>("adviento");
+  // El estilo de la app decide qué tipo sale primero y ya elegido, hasta que la persona toque otro.
+  const gift = useAppTheme().gift;
+  const first: T = gift === "wrapped" ? "personalizado" : gift;
+  const [picked, setType] = useState<T | null>(null);
+  const type: T = picked ?? first;
+  const types = [...TYPES.filter((t) => t.id === first), ...TYPES.filter((t) => t.id !== first)];
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [title, setTitle] = useState("");
@@ -89,6 +101,11 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
   useEffect(() => {
     if (true) { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); }
   }, [done]);
+  useEffect(() => {
+    // Al montar y cada vez que Next vuelve a mostrar esta pantalla conservada.
+    if (takeNewCalendar() && done) onFresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [copied, setCopied] = useState(false);
   const [tplId, setTplId] = useState<string | null>(null);
   const [dupSrc, setDupSrc] = useState<MyCalendar | null>(null);
@@ -101,7 +118,8 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
       if (!it) return;
       if (it.tpl) {
         const tp = getTemplate(it.tpl);
-        if (tp) { setTplId(tp.id); setTitle((x) => x || tp.title); }
+        if (tp) { setTplId(tp.id); setType("adviento"); // las plantillas son de 24 regalos
+          setTitle((x) => x || tp.title); }
       }
       if (it.occ) {
         const o = it.occ;
@@ -117,7 +135,7 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
       if (it.dup) {
         void myCalendars().then((info) => {
           const c = info?.calendars.find((x) => x.gift_code === it.dup);
-          if (!c) return;
+          if (!c || c.type === "unico") return;
           setDupSrc(c);
           setType(c.type as T);
           if (c.type !== "adviento") setCount(Math.min(60, c.gift_count));
@@ -196,7 +214,7 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
         {lockedNew && (
           <button type="button" className={styles.unlockCard} onClick={() => setLockPop(true)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/3d/star.png" alt="" />
+            <img src={art("star")} alt="" />
             <span>
               <b>Todavía no se puede compartir</b>
               <small>Hasta que lo desbloquees, solo tú lo ves. Toca para desbloquearlo y entregarlo.</small>
@@ -214,32 +232,22 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
 
   return (
     <main className={styles.page} data-bg="dark">
-      <StepsBar at={0} back="/" />
+      <StepsBar at={0} back="/crear" />
       <h1 className={styles.h1} style={{ textAlign: "center" }}>Crea tu calendario</h1>
 
       <form onSubmit={submit} noValidate>
         {tpl && <p className={styles.hint} style={{ marginTop: 0 }}>Plantilla “{tpl.label}”: al crear, se cargan {tpl.gifts.length} regalos sugeridos que luego puedes editar. <button type="button" className={styles.linkBtn} onClick={() => { setTplId(null); clearIntent(); }}>Quitar plantilla</button></p>}
         {dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Copiando de “{dupSrc.title}”: se copian los tipos de regalo y los títulos. Los textos los escribes tú.</p>}
         {occ && !tpl && !dupSrc && <p className={styles.hint} style={{ marginTop: 0 }}>Para {occ.label.toLowerCase()}. Puedes cambiar lo que quieras.</p>}
-        {extra && <p className={styles.hint} style={{ marginTop: 0 }}>Este es un calendario extra: lo creas y lo armas gratis, y solo pagas cuando quieras compartirlo.</p>}
+        {extra && <p className={styles.hint} style={{ marginTop: 0 }}>{EXTRA}</p>}
         <div className={styles.label}>¿Qué tipo?</div>
         <div className={styles.types}>
-          {TYPES.map((t) => (
-            <Fragment key={t.id}>
-            {t.id === "personalizado" && (
-            <Link href="/wrapped" className={styles.type}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
-              <span className={styles.tl}>Wrapped</span>
-              <span className={styles.ts}>Resumen del año</span>
-            </Link>
-            )}
-            <button type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`}
-              onClick={() => { setType(t.id); }}>
+          {types.map((t) => (
+            <button key={t.id} type="button" aria-pressed={type === t.id} className={`${styles.type} ${type === t.id ? styles.typeOn : ""}`} onClick={() => setType(t.id)}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
               <span className={styles.tl}>{t.label}</span>
               <span className={styles.ts}>{t.sub}</span>
             </button>
-            </Fragment>
           ))}
         </div>
 
@@ -298,6 +306,7 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
         </label>
 
         <p role="alert" className={styles.err}>{err}</p>
+        {free && <p className={styles.gift}>{FREE}</p>}
         <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Creando…" : `Crear mis ${n} regalos`}</button>
       </form>
       <AccountFooter email={accountEmail} onChanged={onChanged} />
@@ -305,7 +314,118 @@ function CrearForm({ accountEmail, onChanged, extra }: { accountEmail: string; o
   );
 }
 
+/** Paso 1 del regalo único: para quién es y cuándo se abre. De ahí se pasa directo a elegir el regalo. */
+function UnicoForm({ accountEmail, onChanged, extra, free }: { accountEmail: string; onChanged: () => void; extra: boolean; free: boolean }) {
+  const router = useRouter();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [dated, setDated] = useState(false);
+  const [date, setDate] = useState("");
+  const [minDate, setMinDate] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [notify, setNotify] = useState(true);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const t = setTimeout(() => setMinDate(addDays(iso(new Date()), 1)), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!from.trim()) return setErr("Escribe tu nombre.");
+    if (dated && (!date || date < minDate)) return setErr("Elige una fecha a partir de mañana.");
+    if (pw.length < 6) return setErr("La contraseña debe tener al menos 6 caracteres.");
+    if (pw !== pw2) return setErr("Las contraseñas no coinciden.");
+    setBusy(true);
+    setErr("");
+    const r = await createCalendar({
+      type: "unico", title: to.trim() ? `Una sorpresa para ${to.trim()}` : "Una sola sorpresa", from_name: from.trim(), to_name: to.trim(),
+      start_date: dated ? date : iso(new Date()), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota",
+      gift_count: 1, notify, marketing: false, password: pw,
+    });
+    if (!r.code) { setBusy(false); return setErr(r.error ?? "Algo falló."); }
+    savePw(r.code, pw);
+    router.push(`/c/${r.code}/editar/1`);
+  }
+
+  return (
+    <main className={styles.page} data-bg="dark">
+      <StepsBar at={0} back="/crear" single />
+      <h1 className={styles.h1}>Una sola sorpresa</h1>
+      <form onSubmit={submit} noValidate>
+        {extra && <p className={styles.hint} style={{ marginTop: 14 }}>{EXTRA}</p>}
+        <label className={styles.label} htmlFor="u-from">De parte de</label>
+        <input id="u-from" className={styles.input} value={from} maxLength={40} onChange={(e) => setFrom(e.target.value)} placeholder="Tu nombre" autoComplete="given-name" />
+        <label className={styles.label} htmlFor="u-to">Para</label>
+        <input id="u-to" className={styles.input} value={to} maxLength={40} onChange={(e) => setTo(e.target.value)} placeholder="Su nombre (opcional)" />
+
+        <div className={styles.label}>¿Cuándo lo puede abrir?</div>
+        <div className={styles.whens}>
+          <button type="button" aria-pressed={!dated} className={`${styles.type} ${dated ? "" : styles.typeOn}`} onClick={() => setDated(false)}>
+            <span className={styles.tl}>Apenas reciba el link</span>
+            <span className={styles.ts}>Lo abre cuando quiera.</span>
+          </button>
+          <button type="button" aria-pressed={dated} className={`${styles.type} ${dated ? styles.typeOn : ""}`} onClick={() => setDated(true)}>
+            <span className={styles.tl}>En una fecha especial</span>
+            <span className={styles.ts}>Ve la envoltura, pero espera hasta ese día.</span>
+          </button>
+        </div>
+        {dated && <DateBox id="u-date" value={date} min={minDate} onChange={setDate} label="Fecha en que se abre" />}
+
+        <label className={styles.label} htmlFor="u-pw">Contraseña para editar</label>
+        <PwField id="u-pw" value={pw} onChange={setPw} placeholder="Mínimo 6 caracteres" />
+        <div style={{ height: 10 }} />
+        <PwField id="u-pw2" value={pw2} onChange={setPw2} placeholder="Repite la contraseña" />
+
+        <label className={styles.check}>
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+          <span className={styles.box} aria-hidden="true" />
+          <span>
+            <b>Recibir avisos por correo</b>
+            <small>Te escribimos a {accountEmail} cuando responda o reaccione a tu regalo.</small>
+          </span>
+        </label>
+
+        <p role="alert" className={styles.err}>{err}</p>
+        {free && <p className={styles.gift}>{FREE}</p>}
+        <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Creando…" : "Elegir el regalo"}</button>
+      </form>
+      <AccountFooter email={accountEmail} onChanged={onChanged} />
+    </main>
+  );
+}
+
+/** Marca de "eligió calendario y se fue a entrar a su cuenta": al volver de Google sigue donde iba. */
+const LOGIN_KEY = "lazo:crear-login";
+
+/** /crear es la elección; /crear?tipo=calendario, los pasos del calendario; /crear?tipo=unico, los del regalo único. */
 export default function Crear() {
+  const tipo = useSearchParams().get("tipo");
+  return tipo === "calendario" || tipo === "unico" ? <CrearCalendario key={tipo} single={tipo === "unico"} /> : <Inicio />;
+}
+
+function Inicio() {
+  const router = useRouter();
+  useEffect(() => {
+    let alive = true;
+    let to: string | null = null;
+    try { to = sessionStorage.getItem(LOGIN_KEY); } catch { /* sin almacenamiento */ }
+    if (!to) return;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      try { sessionStorage.removeItem(LOGIN_KEY); } catch { /* nada */ }
+      if (data.session) router.replace(to === "unico" ? CREAR_UNICO : CREAR_CALENDARIO);
+    });
+    return () => { alive = false; };
+  }, [router]);
+  return <Elegir />;
+}
+
+function CrearCalendario({ single }: { single: boolean }) {
   const [sess, setSess] = useState<Session | null | undefined>(undefined);
   const [info, setInfo] = useState<MyInfo | null | undefined>(undefined);
   const [formKey, setFormKey] = useState(0); // cambia para empezar un calendario nuevo y vacío
@@ -321,6 +441,11 @@ export default function Crear() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (sess === undefined) return;
+    try { if (sess) sessionStorage.removeItem(LOGIN_KEY); else sessionStorage.setItem(LOGIN_KEY, single ? "unico" : "calendario"); } catch { /* sin almacenamiento */ }
+  }, [sess, single]);
+
   const uid = sess?.user.id;
   const load = useCallback(async () => {
     setInfo(await myCalendars());
@@ -332,7 +457,7 @@ export default function Crear() {
   }, [uid, load]);
 
   if (sess === undefined) return <main className={styles.page} data-bg="dark" aria-busy="true" />;
-  if (!sess) return <AuthScreen />;
+  if (!sess) return <AuthScreen back="/crear" />;
   if (info === undefined) return <main className={styles.page} data-bg="dark" aria-busy="true" />;
   const email = sess.user.email ?? "tu cuenta";
   if (info && (info.drafts ?? 0) >= (info.drafts_max ?? 3) && (info.slots_left ?? 0) <= 0) {
@@ -344,5 +469,6 @@ export default function Crear() {
       </main>
     );
   }
-  return <CrearForm key={formKey} accountEmail={email} onChanged={load} extra={!!info && (info.slots_left ?? 1) <= 0} />;
+  if (single) return <UnicoForm accountEmail={email} onChanged={load} free={!!info?.free_available} extra={!!info && (info.slots_left ?? 1) <= 0} />;
+  return <CrearForm key={formKey} accountEmail={email} onChanged={load} onFresh={() => setFormKey((k) => k + 1)} free={!!info?.free_available} extra={!!info && (info.slots_left ?? 1) <= 0} />;
 }

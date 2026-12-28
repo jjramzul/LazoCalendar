@@ -9,6 +9,7 @@ import { promoEnd } from "@/lib/promo";
 import { usePromoCountdown } from "@/lib/usePromoCountdown";
 import { fillName, getTemplate, TEMPLATES, type TplId } from "@/lib/templates";
 import styles from "./ParaQuienMas.module.css";
+import { useTheme } from "./Theme";
 
 
 function track(event: "view" | "chip" | "preview_cta", tpl?: string, place?: string) {
@@ -17,6 +18,7 @@ function track(event: "view" | "chip" | "preview_cta", tpl?: string, place?: str
 
 /** Tarjeta "¿Para quién más?": fichas por persona con vista previa y salto a comprar. place = dónde se muestra. */
 export default function ParaQuienMas({ place }: { place: "creado" | "completo" | "perfil" }) {
+  const theme = useTheme();
   const router = useRouter();
   const [promo, setPromo] = useState<Promo | null | undefined>(undefined);
   const [sel, setSel] = useState<TplId | null>(null);
@@ -54,7 +56,7 @@ export default function ParaQuienMas({ place }: { place: "creado" | "completo" |
     <section className={styles.card} aria-labelledby="pqm-title">
       {active && (
         <div className={styles.eyebrow}>
-          Oferta de Navidad · {promo?.percent}% de descuento{cd ? ` · ${cd}` : ""}
+          {theme.offer} · {promo?.percent}% de descuento{cd ? ` · ${cd}` : ""}
         </div>
       )}
       <h2 id="pqm-title" className={styles.title}>¿Para quién más?</h2>

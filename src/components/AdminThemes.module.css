@@ -1,0 +1,18 @@
+.list{display:grid;gap:14px;margin-top:14px}
+/* Cada tarjeta se pinta con los colores y la letra de su propio estilo. */
+.card{padding:18px;border-radius:26px;color:var(--cream);border:1px solid rgba(255,255,255,.18);background:radial-gradient(100% 70% at 50% 0%,rgba(var(--glow-c),.5),transparent 75%),radial-gradient(70% 50% at 100% 90%,rgba(var(--glow-2-c),.3),transparent 70%),var(--cocoa)}
+.art{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:120px}
+.art img{height:84px;width:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+.art img:nth-child(2){height:120px}
+.name{display:flex;align-items:center;gap:12px;margin-top:14px;font-family:var(--display);font-size:32px;font-weight:700;line-height:1.1}
+.on{padding:3px 12px;border-radius:999px;background:var(--gold);color:rgb(var(--ink-deep-c));font-family:var(--body);font-size:13px;font-weight:800;line-height:1.5}
+.text{margin:6px 0 0;font-size:15px;line-height:1.35;color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts button{flex:1 1 130px;min-height:48px;padding:0 16px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ghost{border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:var(--cream)}
+.go{border:0;background:var(--gold);color:rgb(var(--ink-deep-c))}
+.go:disabled{opacity:.6}
+.acts button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.err{margin-top:12px;font-size:14px;font-weight:600;color:#ffb4a8}
+.note{margin:8px 0 0;font-size:15px;line-height:1.4;color:var(--muted)}
+@media (min-width:640px){.list{grid-template-columns:1fr 1fr}}

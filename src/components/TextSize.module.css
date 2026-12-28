@@ -4,5 +4,5 @@
 .opt small{font-size:12px;font-weight:700}
 .opt:disabled{opacity:.6}
 .opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.on{background:linear-gradient(160deg,#ffe3cf,#f7c3a2);color:#3a2118}
-.preview{margin:12px 0 0;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.2);line-height:1.35;color:rgba(255,241,227,.95)}
+.on{background:linear-gradient(160deg,rgb(var(--peach-c)),rgb(var(--peach-2-c)));color:rgb(var(--ink-c))}
+.preview{margin:12px 0 0;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,255,255,.2);line-height:1.35;color:rgba(var(--cream-c),.95)}
