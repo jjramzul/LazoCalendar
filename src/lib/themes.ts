@@ -40,10 +40,10 @@ export const THEMES: Record<ThemeId, Theme> = {
     confetti: ["#cf3520", "#ffd36b", "#fff1e3", "#14a352", "#ff8a5c", "#f7c3a2"],
   },
   "ano-nuevo": {
-    id: "ano-nuevo", label: "Año Nuevo", text: "Oro rosa, vino y champaña, con copas y reloj.", selectable: true, bar: "#1c1317",
-    colors: ["#1c1317", "#ac4e62", "#966e5c", "#f7bfa0", "#f7e2d8"],
+    id: "ano-nuevo", label: "Año Nuevo", text: "El rojo de siempre con dorado, champaña, copas y reloj.", selectable: true, bar: "#320e0b",
+    colors: ["#320e0b", "#cf3520", "#d9a21b", "#ffd98a", "#fff1e3"],
     offer: "Oferta de Año Nuevo", promo: "Promo Año Nuevo", gift: "wrapped",
-    confetti: ["#f7bfa0", "#e39aa4", "#fff6e4", "#c9566e", "#ffd98a", "#f7e2d8"],
+    confetti: ["#cf3520", "#ffd36b", "#fff1e3", "#ffb938", "#ff8a5c", "#ffd98a"],
   },
   "san-valentin": {
     id: "san-valentin", label: "San Valentín", text: "Rubí y crema, con rosas, corazones y chocolates.", selectable: true, bar: "#320810",
