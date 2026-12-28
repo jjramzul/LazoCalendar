@@ -1,4 +1,4 @@
--- Uno gratis por cuenta, sea calendario, regalo único o Wrapped. Va después de 20261228170000_regalo_unico.sql.
+-- Uno gratis por cuenta, sea calendario, regalo único o Wrapped. Va después de 20261228170000_regalo_unico.sql. Aplicada en producción el 2026-12-28.
 -- Calendario y regalo único lo usan al crearse; el Wrapped, al desbloquearse.
 -- Quien ya creó su calendario gratis ya lo usó. Los cupos comprados (max_calendars) siguen valiendo solo para calendarios y regalos únicos.
 

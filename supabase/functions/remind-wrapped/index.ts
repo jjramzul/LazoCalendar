@@ -17,15 +17,17 @@ const SUPPORT = "contacto@tulazo.me";
 const TEST_ADDRESS = "jjramzul@gmail.com";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const RED = "#c1121f";
+// Color de fondo de cada estilo (el "red" de src/lib/emailPalettes.json). Sus imágenes están en /email/<estilo>; las de Navidad, en /email.
+const REDS = { "navidad": "#c1121f", "clasico": "#c1121f", "ano-nuevo": "#c1121f", "san-valentin": "#bd1029", "dia-madre": "#bd1029", "dia-padre": "#8c1c30", "halloween": "#b34d0c", "cumpleanos": "#c42f5b" };
 const F = "'Baloo 2','Trebuchet MS',Arial,Helvetica,sans-serif";
-const redRow = (inner) => `<tr><td bgcolor="${RED}" background="${SITE}/email/bg-red.png" align="center" style="background-color:${RED};background-image:url(${SITE}/email/bg-red.png);padding:0">${inner}</td></tr>`;
-const img = (file, alt, href) => {
-  const t = `<img src="${SITE}/email/${file}" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0">`;
-  return redRow(href ? `<a href="${esc(href)}" style="text-decoration:none">${t}</a>` : t);
-};
-
-function html(link) {
+function html(link, theme) {
+  const RED = REDS[theme];
+  const dir = `${SITE}/email/${theme === "navidad" ? "" : `${theme}/`}`;
+  const redRow = (inner) => `<tr><td bgcolor="${RED}" background="${dir}bg-red.png" align="center" style="background-color:${RED};background-image:url(${dir}bg-red.png);padding:0">${inner}</td></tr>`;
+  const img = (file, alt, href) => {
+    const t = `<img src="${dir}${file}" width="600" alt="${esc(alt)}" style="display:block;width:100%;max-width:600px;height:auto;border:0">`;
+    return redRow(href ? `<a href="${esc(href)}" style="text-decoration:none">${t}</a>` : t);
+  };
   const rows = [
     img("top-red.jpg", "Lazo", SITE),
     img("h-wrapremind.png", "Tu Wrapped sigue esperando"),
@@ -43,6 +45,16 @@ ${rows.join("\n")}
 </table></td></tr></table></body></html>`;
 }
 
+// El Wrapped no tiene estilo propio: usa el estilo activo de la app (Admin, Estilos).
+async function activeTheme(sb) {
+  try {
+    const { data } = await sb.rpc("active_theme");
+    return Object.hasOwn(REDS, data ?? "") ? data : "navidad";
+  } catch {
+    return "navidad";
+  }
+}
+
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -58,17 +70,19 @@ Deno.serve(async (req) => {
     ? nodemailer.createTransport({ host: SMTP_HOST, port: SMTP_PORT, secure: SMTP_PORT === 465, auth: { user: smtpUser, pass: smtpPass } })
     : null;
 
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
   const text = (link) => `Tu Wrapped sigue esperando.\n\nYa tenías tu historia casi lista. Termínala y entrégasela a esa persona como un Wrapped de ustedes.\n\nPago único, sin suscripción. Tu borrador está guardado.\n\nTerminar mi Wrapped: ${link}\n\nRecibes este aviso porque aceptaste recibir novedades de Lazo. Lazo · tulazo.me · Medellín, Colombia`;
-  const send = (to, link) => transport.sendMail({
+  const send = (to, link, theme) => transport.sendMail({
     from: `"${FROM_NAME}" <${FROM_EMAIL}>`, replyTo: SUPPORT, to,
-    subject: "Tu Wrapped sigue esperando", html: html(link), text: text(link),
+    subject: "Tu Wrapped sigue esperando", html: html(link, theme), text: text(link),
   });
 
   // Muestra de prueba: solo a la dirección dada, no toca a nadie más ni marca nada.
   if (testTo) {
     if (testTo !== TEST_ADDRESS) return json({ error: "test_address_only" }, 403);
     if (!transport) return json({ skipped: "no_smtp" });
-    await send(testTo, `${SITE}/wrapped?utm_source=email&utm_campaign=recordatorio_wrapped`);
+    await send(testTo, `${SITE}/wrapped?utm_source=email&utm_campaign=recordatorio_wrapped`, await activeTheme(sb));
     return json({ test_sent: 1 });
   }
 
@@ -79,12 +93,12 @@ Deno.serve(async (req) => {
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }).format(new Date())) % 24;
   if (!force && (hour < 8 || hour >= 21)) return json({ skipped: "quiet_hours" });
 
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   const { data: list, error } = await sb.rpc("wraps_to_remind");
   if (error) { console.error("wraps_to_remind", error.message); return json({ error: "query" }, 500); }
   if (!live) return json({ would_send: (list ?? []).length });
   if (!transport) return json({ skipped: "no_smtp" });
 
+  const theme = await activeTheme(sb);
   let sent = 0;
   for (const w of (list ?? []) as any[]) {
     const u = await sb.auth.admin.getUserById(w.owner_id);
@@ -93,7 +107,7 @@ Deno.serve(async (req) => {
     const { data: claimed } = await sb.from("wrap_reminders").upsert([{ wrap_id: w.wrap_id }], { onConflict: "wrap_id", ignoreDuplicates: true }).select("wrap_id");
     if (!claimed || claimed.length === 0) continue;
     try {
-      await send(to, `${SITE}/wrapped/${w.wrap_id}?utm_source=email&utm_campaign=recordatorio_wrapped`);
+      await send(to, `${SITE}/wrapped/${w.wrap_id}?utm_source=email&utm_campaign=recordatorio_wrapped`, theme);
       sent++;
     } catch (e) {
       console.error("SMTP falló", String(e));

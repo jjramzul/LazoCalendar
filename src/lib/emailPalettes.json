@@ -1,0 +1,10 @@
+{
+  "navidad": { "red": "#c1121f", "peach": "#ffe3cf", "green": "#0f6b3f" },
+  "clasico": { "red": "#c1121f", "peach": "#ffe3cf", "green": "#8a1a10" },
+  "ano-nuevo": { "red": "#c1121f", "peach": "#ffedc9", "green": "#8a6012" },
+  "san-valentin": { "red": "#bd1029", "peach": "#ffe3dc", "green": "#a63d57" },
+  "dia-madre": { "red": "#bd1029", "peach": "#ffe3dc", "green": "#a63d57" },
+  "dia-padre": { "red": "#8c1c30", "peach": "#ffe9d0", "green": "#6e4424" },
+  "halloween": { "red": "#b34d0c", "peach": "#ffe6c8", "green": "#241c2b" },
+  "cumpleanos": { "red": "#c42f5b", "peach": "#ffe9de", "green": "#1b7082" }
+}

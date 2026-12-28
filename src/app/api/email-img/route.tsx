@@ -1,16 +1,29 @@
 import { ImageResponse } from "next/og";
+import palettes from "@/lib/emailPalettes.json";
+import { DEFAULT_THEME, isTheme, THEMES, type ThemeId } from "@/lib/themes";
 
 // Bloque central de los correos de Lazo (nombre, mensaje, comprobante, pasos) dibujado como imagen.
 // Va como imagen a propósito: el modo oscuro de Gmail/iOS cambia los colores de fondo del HTML pero no toca las imágenes,
 // así el color queda idéntico al resto del correo. Solo dibuja texto que recibe (no lee la base de datos).
 
 const W = 1200;
-const T = {
-  red: { bg: "#c1121f", fg: "#ffffff", card: "#9e0d19", line: "#e8727b" },
-  peach: { bg: "#ffe3cf", fg: "#2a1214", card: "#fff7f0", line: "#e9b9a0" },
-  green: { bg: "#0f6b3f", fg: "#ffffff", card: "#0b5731", line: "#4f9a76" },
-} as const;
-type Theme = keyof typeof T;
+type Rgb = [number, number, number];
+const rgb = (h: string): Rgb => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+/** Mezcla `a` con `b`: k=0 es `a`, k=1 es `b`. */
+const mix = (a: string, b: string, k: number) => `#${rgb(a).map((x, i) => Math.round(x + (rgb(b)[i] - x) * k).toString(16).padStart(2, "0")).join("")}`;
+
+/** Colores de cada fondo del correo según el estilo. Navidad conserva los suyos exactos. */
+function colorsFor(theme: ThemeId) {
+  if (theme === DEFAULT_THEME) return {
+    red: { bg: "#c1121f", fg: "#ffffff", card: "#9e0d19", line: "#e8727b" },
+    peach: { bg: "#ffe3cf", fg: "#2a1214", card: "#fff7f0", line: "#e9b9a0" },
+    green: { bg: "#0f6b3f", fg: "#ffffff", card: "#0b5731", line: "#4f9a76" },
+  };
+  const p = palettes[theme];
+  const dark = (bg: string) => ({ bg, fg: "#ffffff", card: theme === "halloween" && bg === p.green ? mix(bg, "#ffffff", 0.1) : mix(bg, "#000000", 0.2), line: mix(bg, "#ffffff", 0.4) });
+  return { red: dark(p.red), peach: { bg: p.peach, fg: "#2a1214", card: mix(p.peach, "#ffffff", 0.7), line: mix(p.peach, p.red, 0.2) }, green: dark(p.green) };
+}
+type Slot = keyof ReturnType<typeof colorsFor>;
 const cut = (s: unknown, n: number) => String(s ?? "").slice(0, n);
 const lines = (s: string, per: number) => Math.max(1, Math.ceil(s.length / per));
 
@@ -21,8 +34,13 @@ export async function GET(req: Request) {
   try {
     d = JSON.parse(u.searchParams.get("j") ?? "{}");
   } catch {}
-  const th: Theme = k === "receipt" ? "peach" : k === "reminder" || k === "fill" ? "green" : "red";
-  const c = T[th];
+  // d.t = estilo del correo; d.o = estilo activo de la app, para el nombre de la oferta.
+  const theme: ThemeId = isTheme(d.t) ? d.t : DEFAULT_THEME;
+  const offer = THEMES[isTheme(d.o) ? d.o : theme].offer;
+  const th: Slot = k === "receipt" ? "peach" : k === "reminder" || k === "fill" ? "green" : "red";
+  const colors = colorsFor(theme);
+  const c = colors[th];
+  const accent = colors.red.bg;
 
   const [f4, f7] = await Promise.all(
     ["baloo-400", "baloo-700"].map((n) => fetch(new URL(`/email/fonts/${n}.woff`, u.origin)).then((r) => r.arrayBuffer())),
@@ -40,7 +58,7 @@ export async function GET(req: Request) {
     const msg = cut(d.msg, 280);
     const tag = d.single ? "Regalo" : `Regalo ${cut(d.pos, 4)}`; // el regalo único no tiene número
     const title = cut(d.giftTitle, 80);
-    const giftBuf = await fetch(new URL("/email/s-gift-cream.png", u.origin)).then((r) => r.arrayBuffer());
+    const giftBuf = await fetch(new URL(`/email/${theme === DEFAULT_THEME ? "" : `${theme}/`}s-gift-cream.png`, u.origin)).then((r) => r.arrayBuffer());
     const giftSrc = `data:image/png;base64,${Buffer.from(giftBuf).toString("base64")}`;
     height = 76 + lines(`${tag} · ${title}`, 38) * 40 + 67 + 248 + (msg ? 36 + 60 + lines(msg, 48) * 51 : 0);
     el = (
@@ -72,12 +90,12 @@ export async function GET(req: Request) {
       <div style={{ ...root, height, padding: "20px 70px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", background: "#fff1e3", color: "#2a1214", borderRadius: 40, padding: "30px 44px" }}>
           {pct > 0 ? (
-            <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: "#c1121f", marginBottom: 16 }}>Oferta de Navidad</div>
+            <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: accent, marginBottom: 16 }}>{offer}</div>
           ) : null}
           <div style={{ display: "flex", fontSize: 46, fontWeight: 700, lineHeight: 1.2, textAlign: "center" }}>{title}</div>
           <div style={{ display: "flex", alignItems: "center", marginTop: 24 }}>
             {pct > 0 ? (
-              <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: "#c1121f", marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div>
+              <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: accent, marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div>
             ) : null}
             <div style={{ display: "flex", flexDirection: "column", alignItems: pct > 0 ? "flex-start" : "center" }}>
               {pct > 0 ? <div style={{ display: "flex", fontSize: 30, opacity: 0.6, textDecoration: "line-through" }}>{price}</div> : null}
@@ -99,10 +117,10 @@ export async function GET(req: Request) {
     el = (
       <div style={{ ...root, height, padding: "20px 70px" }}>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: "100%", height: "100%", background: "#fff1e3", color: "#2a1214", borderRadius: 40, padding: "30px 44px" }}>
-          <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: "#c1121f", marginBottom: 16 }}>{eyebrow}</div>
+          <div style={{ display: "flex", fontSize: 24, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", color: accent, marginBottom: 16 }}>{eyebrow}</div>
           <div style={{ display: "flex", fontSize: 46, fontWeight: 700, lineHeight: 1.2, textAlign: "center" }}>{title}</div>
           <div style={{ display: "flex", alignItems: "center", marginTop: 24 }}>
-            {pct > 0 ? <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: "#c1121f", marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div> : null}
+            {pct > 0 ? <div style={{ display: "flex", alignItems: "baseline", fontSize: 96, fontWeight: 700, color: accent, marginRight: 30, lineHeight: 1 }}>{`${pct}%`}</div> : null}
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
               <div style={{ display: "flex", fontSize: 30, opacity: 0.6, textDecoration: "line-through" }}>{price}</div>
               <div style={{ display: "flex", fontSize: 56, fontWeight: 700, lineHeight: 1.1 }}>{now}</div>
@@ -124,7 +142,7 @@ export async function GET(req: Request) {
           {ls.map((x, i) => (
             <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "22px 0", borderBottom: i < ls.length - 1 ? `3px solid ${c.line}` : "none", fontSize: x.strong ? 40 : 32, fontWeight: x.strong ? 700 : 400 }}>
               <div style={{ display: "flex" }}>{cut(x.l, 60)}</div>
-              <div style={{ display: "flex", color: x.strong ? "#c1121f" : c.fg }}>{cut(x.r, 24)}</div>
+              <div style={{ display: "flex", color: x.strong ? accent : c.fg }}>{cut(x.r, 24)}</div>
             </div>
           ))}
         </div>
@@ -155,7 +173,7 @@ export async function GET(req: Request) {
             </div>
           ))}
         </div>
-        <div style={{ display: "flex", marginTop: 40, padding: "22px 60px", borderRadius: 999, background: "#ffffff", color: "#0f6b3f", fontSize: 38, fontWeight: 700 }}>{one ? "Llenar el regalo" : "Llenar los regalos"}</div>
+        <div style={{ display: "flex", marginTop: 40, padding: "22px 60px", borderRadius: 999, background: "#ffffff", color: c.bg, fontSize: 38, fontWeight: 700 }}>{one ? "Llenar el regalo" : "Llenar los regalos"}</div>
       </div>
     );
   } else {
@@ -174,7 +192,7 @@ export async function GET(req: Request) {
         <div style={{ display: "flex", fontSize: 26, letterSpacing: 5, fontWeight: 700, textTransform: "uppercase", marginTop: 34, alignSelf: "flex-start" }}>Solo 3 pasos</div>
         {steps.map(([t, s], i) => (
           <div key={i} style={{ display: "flex", width: "100%", alignItems: "flex-start", marginTop: 24, textAlign: "left" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, borderRadius: 38, background: "#ffffff", color: "#0f6b3f", fontSize: 44, fontWeight: 700, marginRight: 28, flexShrink: 0 }}>{i + 1}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 76, height: 76, borderRadius: 38, background: "#ffffff", color: c.bg, fontSize: 44, fontWeight: 700, marginRight: 28, flexShrink: 0 }}>{i + 1}</div>
             <div style={{ display: "flex", flexDirection: "column", fontSize: 32, lineHeight: 1.4, maxWidth: 900 }}>
               <div style={{ display: "flex", fontWeight: 700, fontSize: 36 }}>{t}</div>
               <div style={{ display: "flex" }}>{s}</div>
