@@ -409,17 +409,17 @@ function Promos() {
 
 type WrapMetrics = {
   total: number; created: number; creators: number; creators_all: number; drafts: number; paid_all: number; paid: number; paid_cohort: number;
-  revenue: { n: number; cents: number }; revenue_all: { n: number; cents: number }; free: number;
+  revenue: { n: number; cents: number }; revenue_all: { n: number; cents: number }; free: number; free_coupon?: number; tests?: number;
   content: { chat: number; photo: number; song: number; letter: number; moments: number };
   opens: number; opened_wraps: number; opens_all: number;
   by_coupon: { coupon: string; percent: number | null; n: number; cents: number }[];
-  by_day: { day: string; created: number; paid: number }[];
+  by_day: { day: string; created: number; paid: number; free?: number }[];
 };
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)} %` : "—");
 
 type Funnel = {
-  wrap_created: number; wrap_edited: number; wrap_price_view: number; wrap_price_view_users: number; wrap_paid: number; chat_fail: number;
+  wrap_created: number; wrap_edited: number; wrap_price_view: number; wrap_price_view_users: number; wrap_paid: number; wrap_free?: number; chat_fail: number;
   cal_created: number; cal_extra_unpaid: number; cal_extra_paid: number; cal_extra_owners: number;
 };
 
@@ -595,12 +595,13 @@ function MetricsView() {
             <>
               <div className={styles.grid}>
                 <Kpi big={w.created} label={`Wrapped creados ${rl} · ${w.creators} ${w.creators === 1 ? "persona" : "personas"}`} />
-                <Kpi big={w.paid} label={`pagados ${rl}${w.free ? ` · ${w.free} gratis con cupón` : ""}`} />
+                <Kpi big={w.paid} label={`pagados ${rl} · ${pct(w.paid_cohort, w.created)} de los creados`} />
+                <Kpi big={w.free} label={`compartidos gratis ${rl}${w.free_coupon ? ` · ${w.free_coupon} con cupón` : ""}`} />
                 <Kpi big={usd(w.revenue.cents)} label={`ingresos ${rl} · ${usd(w.revenue_all.cents)} en total`} />
-                <Kpi big={pct(w.paid_cohort, w.created)} label="de los creados ya pagó" />
                 <Kpi big={w.drafts} label={`borradores sin compartir · ${w.total} Wrapped en total`} />
                 <Kpi big={w.opens} label={`aperturas ${rl} · ${w.opened_wraps} ${w.opened_wraps === 1 ? "Wrapped abierto" : "Wrapped abiertos"}`} />
               </div>
+              <div className={styles.hint} style={{ marginTop: 8 }}>Pagados e ingresos cuentan solo cobros reales por Wompi.{w.tests ? ` Tus pruebas (${w.tests}) no cuentan.` : ""}</div>
               <Block title="Qué le ponen a su historia">
                 <table className={styles.table}>
                   <thead><tr><th>Contenido</th><th>Wrapped</th><th>%</th></tr></thead>
@@ -620,6 +621,7 @@ function MetricsView() {
                       <tr><td>Con los dos nombres (editados)</td><td>{fn.wrap_edited}</td><td>{pct(fn.wrap_edited, fn.wrap_created)}</td></tr>
                       <tr><td>Vieron el precio</td><td>{fn.wrap_price_view}</td><td>{pct(fn.wrap_price_view, fn.wrap_created)}</td></tr>
                       <tr><td>Pagaron</td><td>{fn.wrap_paid}</td><td>{pct(fn.wrap_paid, fn.wrap_created)}</td></tr>
+                      {fn.wrap_free != null && <tr><td>Compartidos gratis</td><td>{fn.wrap_free}</td><td>{pct(fn.wrap_free, fn.wrap_created)}</td></tr>}
                     </tbody>
                   </table>
                   <div className={styles.hint}>Fallos al leer el chat: {fn.chat_fail}. El paso «vieron el precio» solo cuenta desde que se activó el registro.</div>
@@ -633,8 +635,8 @@ function MetricsView() {
               </Block>
               <Block title="Por día" empty={w.by_day.length === 0 ? "Sin actividad en este rango." : undefined}>
                 <table className={styles.table}>
-                  <thead><tr><th>Día</th><th>Creados</th><th>Pagados</th></tr></thead>
-                  <tbody>{[...w.by_day].reverse().map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.created}</td><td>{d.paid}</td></tr>)}</tbody>
+                  <thead><tr><th>Día</th><th>Creados</th><th>Pagados</th><th>Gratis</th></tr></thead>
+                  <tbody>{[...w.by_day].reverse().map((d) => <tr key={d.day}><td>{d.day}</td><td>{d.created}</td><td>{d.paid}</td><td>{d.free ?? 0}</td></tr>)}</tbody>
                 </table>
               </Block>
             </>
